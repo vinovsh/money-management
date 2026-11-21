@@ -3,7 +3,7 @@ import RNFS from 'react-native-fs';
 import {dueOccurrences,nextOccurrence,validatePlanning} from './planning.cjs';
 import type {EntryTemplate,RecurringRule,Debt} from './models';
 import type {Ledger,Snapshot,Transaction,Account,Budget,Journal,Goal,Settings,Category} from './models';
-import {CATEGORY_SEEDS, validateTransaction, validateSnapshot, reorderCategories,summary,accountBalance} from './domain.cjs';
+import {CATEGORY_SEEDS, validDate, validateTransaction, validateSnapshot, reorderCategories,summary,accountBalance} from './domain.cjs';
 const SQLite = require('react-native-sqlite-storage');
 let database:any;let storeReady=false;
 export function id():string{return NativeModules.LocalFeatures.uuid();}
@@ -55,9 +55,17 @@ export function loadLedger():Promise<Ledger>{
 }
 export async function saveTransaction(t:Transaction,ledger:Ledger){if((ledger.settings.debts||[]).some(d=>t.id==='debt:'+d.id||d.payments.some(p=>p.id===t.id)))throw new Error('This transfer belongs to a debt. Manage repayments under More → Debts.');validateTransaction(t,ledger.accounts,ledger.categories);const projected=[...ledger.transactions.filter(x=>x.id!==t.id),t];summary(projected);for(const account of ledger.accounts)accountBalance(account,projected);await atomic([insert('transactions',t),indexTransaction(t),{sql:"UPDATE metadata SET value=? WHERE key='settings'",args:[JSON.stringify({...ledger.settings,lastAccountId:t.accountId})]}]);}
 export async function deleteTransaction(t:Transaction){const ledger=await loadLedger();if((ledger.settings.debts||[]).some(d=>t.id==='debt:'+d.id||d.payments.some(p=>p.id===t.id)))throw new Error('Debt transfers cannot be deleted from transaction history.');const updated={...t,deletedAt:new Date().toISOString(),updatedAt:new Date().toISOString()};await atomic([insert('transactions',updated),indexTransaction(updated)]);}
-export async function undoTransaction(t:Transaction){const updated={...t,deletedAt:null,updatedAt:new Date().toISOString()};await atomic([insert('transactions',updated),indexTransaction(updated)]);}
+export async function undoTransaction(transactionId:string,scope:Pick<Settings,'datasetId'|'currency'>){
+ const ledger=await loadLedger();
+ const deleted=ledger.transactions.find(item=>item.id===transactionId&&item.deletedAt);
+ if(ledger.settings.datasetId!==scope.datasetId||ledger.settings.currency!==scope.currency||!deleted)throw new Error('This deletion can no longer be undone in the current ledger.');
+ const updated={...deleted,deletedAt:null,updatedAt:new Date().toISOString()};await atomic([insert('transactions',updated),indexTransaction(updated)]);}
 export async function saveAccount(a:Account){const ledger=await loadLedger();if(ledger.accounts.some(existing=>existing.id===a.id&&existing.type==='Debt'))throw new Error('Manage receivable and liability accounts under More → Debts.');if(!a.name.trim()||a.name.length>80||!Number.isSafeInteger(a.opening))throw new Error('Enter a valid account name and balance.');await atomic([insert('accounts',a)]);}
-export async function saveBudget(b:Budget){if(!b.name.trim()||b.amount<=0||!Number.isSafeInteger(b.amount))throw new Error('Enter a budget name and positive amount.');await atomic([insert('budgets',b)]);}
+export async function saveBudget(b:Budget){if(!b.name.trim()||b.amount<=0||!Number.isSafeInteger(b.amount))throw new Error('Enter a budget name and positive amount.');
+ if(b.startDate&&!validDate(b.startDate))throw new Error('Choose a valid budget start date.');
+ if(b.period==='custom'&&(!b.startDate||!b.endDate||!validDate(b.endDate)||b.startDate>b.endDate))throw new Error('Choose a valid custom date range.');
+ if(b.warning!==undefined&&(!Number.isInteger(b.warning)||b.warning<1||b.warning>=100))throw new Error('Enter a warning threshold from 1 to 99.');
+ await atomic([insert('budgets',b)]);}
 export async function saveNote(n:Journal){if(n.body.length>2000)throw new Error('Notes must be under 2,000 characters.');await atomic([insert('notes',n)]);}
 export async function saveGoal(g:Goal){if(!g.name.trim()||g.target<=0||g.saved<0||!Number.isSafeInteger(g.target)||!Number.isSafeInteger(g.saved))throw new Error('Enter a valid goal and amounts.');await atomic([insert('goals',g)]);}
 export async function saveSettings(s:Settings){const ledger=await loadLedger();validatePlanning(s,ledger.accounts,ledger.categories);await atomic([{sql:"UPDATE metadata SET value=? WHERE key='settings'",args:[JSON.stringify(s)]}]);}

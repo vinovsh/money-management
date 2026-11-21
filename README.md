@@ -1,6 +1,6 @@
 # Walletway – Money Management
 
-Offline-first personal finance app built with **React Native CLI + TypeScript**, targeting Android first. The UI follows the approved Walletway mobile concept.
+Personal finance app built with **React Native CLI + TypeScript**, targeting Android first. The UI follows the approved Walletway mobile concept.
 
 ## Version 0.4.0 UAT
 
@@ -54,7 +54,7 @@ See [UAT-CHECKLIST.md](UAT-CHECKLIST.md) for implemented features and remaining 
 Node 20+, JDK 17, Android SDK platform/build-tools 35 and NDK 26.1.10909125.
 
 ```sh
-npm install
+npm ci
 node scripts/prepare-android.cjs
 npm run typecheck
 npm test
@@ -86,4 +86,4 @@ This is a first Android build, not the entire multi-phase specification. Product
 
 ## Walletway 0.4.1
 
-More → Guide provides offline instructions for recording and editing transactions, calendar, reports, categories, budgets, goals, recurring entries, debts, appearance, notifications, security and Excel backup. Home uses Google test banners without additional captions or ad controls. Google consent gating remains in place for SDK ads. The consolidated Android implementation is on main; production configuration and other pending items remain documented in UAT-CHECKLIST.md.
+More → Guide provides instructions for recording and editing transactions, calendar, reports, categories, budgets, goals, recurring entries, debts, appearance, notifications, security and Excel backup. Home, Transactions and Statistics use Google test banners. Google consent gating remains in place for SDK ads. The consolidated Android implementation is on main; production configuration and other pending items remain documented in UAT-CHECKLIST.md.
