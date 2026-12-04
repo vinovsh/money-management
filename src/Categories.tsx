@@ -1,3 +1,4 @@
+import {t} from './i18n';
 import React,{useState} from 'react';
 import {Pressable,Text,View} from 'react-native';
 import {CategoryForm} from './CategoryForm';
@@ -15,20 +16,20 @@ export function CategoryList({initialType='expense'}:{initialType?:Category['typ
  const [editing,setEditing]=useState<Category>();
  function remove(category:Category){
   if(Store.categoryInUse(category.id,ledger)){
-   showDialog('Category in use','Reassign or remove the records that use this category before deleting it.');
+   showDialog(t("Category in use"),t("Reassign or remove the records that use this category before deleting it."));
    return;
   }
-  showDialog('Delete category?',`Remove ${category.name} from this ledger?`,[
+  showDialog(t("Delete category?"),`Remove ${category.name} from this ledger?`,[
    {text:'Cancel',style:'cancel'},
    {text:'Delete',style:'destructive',onPress:()=>{void act(()=>Store.deleteCategory(category.id));}},
   ]);
  }
  return <>
   <View style={{flexDirection:'row'}}>
-   <Chip title="Expenses" selected={type==='expense'} onPress={()=>setType('expense')}/>
-   <Chip title="Income" selected={type==='income'} onPress={()=>setType('income')}/>
+   <Chip title={t("Expenses")} selected={type==='expense'} onPress={()=>setType('expense')}/>
+   <Chip title={t("Income")} selected={type==='income'} onPress={()=>setType('income')}/>
   </View>
-  <Btn title="Add category" icon="plus" disabled={busy} onPress={()=>{setEditing(undefined);setOpen(true);}}/>
+  <Btn title={t("Add category")} icon="plus" disabled={busy} onPress={()=>{setEditing(undefined);setOpen(true);}}/>
   {ledger.categories.filter(category=>category.type===type).map(category=><Card key={category.id} style={{paddingVertical:4}}>
    <View style={s.row}>
     <Icon name={category.icon} color={category.color}/>
@@ -41,7 +42,7 @@ export function CategoryList({initialType='expense'}:{initialType?:Category['typ
     </Pressable>
    </View>
   </Card>)}
-  <Sheet visible={open} title={editing?'Edit category':'Add category'} onClose={()=>setOpen(false)}>
+  <Sheet visible={open} title={editing?t("Edit category"):t("Add category")} onClose={()=>setOpen(false)}>
    <CategoryForm key={editing?.id||type} existing={editing} type={type} onClose={()=>setOpen(false)}/>
   </Sheet>
  </>;

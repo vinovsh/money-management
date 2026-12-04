@@ -32,3 +32,13 @@ test('calendar amounts keep full digits and leave zero-value cells empty',()=>{
   a.deepEqual(d.calendarDayAmounts(d.summary([tx('expense',100000)])),[['Expenses',100000],['Net',-100000]]);
  }finally{d.setMoneyLocale('en-IN');}
 });
+
+test('every offered currency has two minor-unit digits and a unique code',()=>{
+ const {currencies,isSupportedCurrency}=require('../src/currencies.cjs');
+ a.equal(new Set(currencies.map(option=>option.code)).size,currencies.length);
+ for(const {code} of currencies){
+  a.ok(isSupportedCurrency(code));
+  a.equal(new Intl.NumberFormat('en',{style:'currency',currency:code}).resolvedOptions().maximumFractionDigits,2,code);
+ }
+ a.equal(isSupportedCurrency('JPY'),false);
+});

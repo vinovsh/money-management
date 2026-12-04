@@ -1,3 +1,4 @@
+import {t} from './i18n';
 import React,{useState} from 'react';
 import {Pressable,Text,View} from 'react-native';
 import {Page} from './screens';
@@ -87,23 +88,23 @@ const topics=[
 export function Guide(){
  const [expanded,setExpanded]=useState<string|null>(null);
  return <Page>
-  <Text accessibilityRole="header" style={[s.heading,{marginBottom:8}]}>Your Walletway guide</Text>
-  <Text style={[s.muted,{lineHeight:21,marginBottom:18}]}>Choose a topic for step-by-step help.</Text>
+  <Text accessibilityRole="header" style={[s.heading,{marginBottom:8}]}>{t("Your Walletway guide")}</Text>
+  <Text style={[s.muted,{lineHeight:21,marginBottom:18}]}>{t("Choose a topic for step-by-step help.")}</Text>
   {topics.map(topic=>{
    const open=expanded===topic.title;
    return <Card key={topic.title} style={{padding:0,borderColor:open?C.teal:C.line}}>
-    <Pressable accessibilityRole="button" accessibilityState={{expanded:open}} accessibilityLabel={topic.title} onPress={()=>setExpanded(open?null:topic.title)} style={[s.row,{padding:14,minHeight:64}]}>
+    <Pressable accessibilityRole="button" accessibilityState={{expanded:open}} accessibilityLabel={t(topic.title)} onPress={()=>setExpanded(open?null:topic.title)} style={[s.row,{padding:14,minHeight:64}]}>
      <View style={[s.iconBox,{backgroundColor:C.tealLight}]}><Icon name={topic.icon} color={C.teal} size={20}/></View>
      <View style={{flex:1}}>
-      <Text style={[s.text,{fontWeight:'700'}]}>{topic.title}</Text>
-      <Text style={[s.muted,{lineHeight:18,marginTop:4}]}>{topic.summary}</Text>
+      <Text style={[s.text,{fontWeight:'700'}]}>{t(topic.title)}</Text>
+      <Text style={[s.muted,{lineHeight:18,marginTop:4}]}>{t(topic.summary)}</Text>
      </View>
      <View style={open?{transform:[{rotate:'90deg'}]}:undefined}><Icon name="next" color={C.muted} size={17}/></View>
     </Pressable>
     {open&&<View style={{borderTopWidth:1,borderColor:C.line,padding:14,gap:14}}>
      {topic.steps.map((step,index)=><View key={step} style={{flexDirection:'row',alignItems:'flex-start',gap:10}}>
       <Text style={[s.link,{minWidth:18}]}>{index+1}.</Text>
-      <Text selectable style={[s.text,{flex:1,lineHeight:23}]}>{step}</Text>
+      <Text selectable style={[s.text,{flex:1,lineHeight:23}]}>{t(step)}</Text>
      </View>)}
     </View>}
    </Card>;

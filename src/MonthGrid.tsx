@@ -1,3 +1,4 @@
+import {t,dateLocale} from './i18n';
 import React,{useMemo,useRef,useState} from 'react';
 import {View,Text,Pressable,Animated,PanResponder,AccessibilityInfo} from 'react-native';
 import {C,s,Icon} from './ui';
@@ -10,7 +11,7 @@ export function CalendarTotals({totals,currency,showZero=false}:{totals:ReturnTy
  const values=[['Income',totals.income],['Expenses',totals.spending],['Net',totals.net]] as const;
  return <View style={{flexDirection:'row',paddingVertical:10,backgroundColor:C.surface,borderTopWidth:1,borderColor:C.line}}>
   {values.map(([label,amount])=><View key={label} style={{flex:1,alignItems:'center',paddingHorizontal:4,minHeight:44}}>
-   <Text style={s.muted}>{label}</Text>
+   <Text style={s.muted}>{t(label)}</Text>
    {(showZero||amount!==0)&&<Text numberOfLines={1} adjustsFontSizeToFit style={{color:amountColor(label),fontSize:14,fontWeight:'700',marginTop:4}}>{formatMoney(amount,currency)}</Text>}
   </View>)}
  </View>;
@@ -36,13 +37,13 @@ export function MonthGrid(props:Props){
   return days;
  },[from,to,transactions]);
  const totals=summary([...byDate.values()].flat());
- const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ const weekdays=Array.from({length:7},(_,index)=>new Date(2024,0,7+index).toLocaleDateString(dateLocale(),{weekday:'short'}));
  const currentDate=today();
  return <>
   <View style={[s.row,{marginBottom:10}]}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={()=>navigate(-1)} style={{padding:12}}><Icon name="back"/></Pressable>
-   <Text style={s.section}>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
-   <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={()=>navigate(1)} style={{padding:12}}><Icon name="next"/></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel={t("Previous month")} onPress={()=>navigate(-1)} style={{padding:12}}><Icon name="back"/></Pressable>
+   <Text style={s.section}>{month.toLocaleDateString(dateLocale(),{month:'long',year:'numeric'})}</Text>
+   <Pressable accessibilityRole="button" accessibilityLabel={t("Next month")} onPress={()=>navigate(1)} style={{padding:12}}><Icon name="next"/></Pressable>
   </View>
   <CalendarTotals totals={totals} currency={currency}/>
   <View style={{overflow:'hidden',borderLeftWidth:1,borderTopWidth:1,borderColor:C.line}} onLayout={event=>setWidth(event.nativeEvent.layout.width)} {...responder.panHandlers}>
@@ -50,7 +51,7 @@ export function MonthGrid(props:Props){
     <View style={{flexDirection:'row',backgroundColor:C.surface}}>
      {Array.from({length:7},(_,i)=>{
       const index=(i+(props.weekStart??1))%7;
-      return <Text key={index} style={[s.muted,{flex:1,textAlign:'center',paddingVertical:7,color:index===0?C.red:index===6?C.teal:C.muted}]}>{weekdays[index]}</Text>;
+      return <Text key={index} numberOfLines={1} adjustsFontSizeToFit style={[s.muted,{flex:1,textAlign:'center',paddingVertical:7,color:index===0?C.red:index===6?C.teal:C.muted}]}>{weekdays[index]}</Text>;
      })}
     </View>
     <View style={{flexDirection:'row',flexWrap:'wrap'}}>
@@ -61,7 +62,7 @@ export function MonthGrid(props:Props){
       const date=from.slice(0,-2)+String(day).padStart(2,'0');
       const selected=props.selected===date;
       const visible=calendarDayAmounts(summary(byDate.get(date)||[]));
-      const label=[date,...visible.map(([label,amount])=>label+' '+formatMoney(amount,currency))].join('. ');
+      const label=[date,...visible.map(([label,amount])=>t(label)+' '+formatMoney(amount,currency))].join('. ');
       return <Pressable key={date} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected}} onPress={()=>props.onSelect(date)} style={[cell,{backgroundColor:selected?C.tealLight:C.surface}]}>
        <Text style={{color:selected||date===currentDate?C.teal:C.ink,fontWeight:'700',fontSize:12,paddingHorizontal:4,paddingTop:3}}>{day}</Text>
        {visible.length>0&&<View style={{paddingHorizontal:1,paddingTop:6,gap:4}}>

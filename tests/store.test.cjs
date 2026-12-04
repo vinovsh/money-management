@@ -68,3 +68,27 @@ test('category deletion protects transaction, budget, template and recurrence re
   await f.store.restore(restored);
  }finally{f.cleanup();}
 });
+
+test('expanded currency ledgers reopen without relabeling records and restore their backups',async()=>{
+ const f=fixture();
+ try{
+  await f.store.openStore();
+  await f.store.saveTransaction(tx('original'),await f.store.loadLedger());
+  await f.store.switchLedger('AED');
+  let ledger=await f.store.loadLedger();
+  a.equal(ledger.settings.currency,'AED');
+  a.equal(ledger.transactions.length,0);
+  await f.store.saveTransaction(tx('uae'),ledger);
+  const backup=await f.store.snapshot();
+  await f.store.switchLedger('AED');
+  await f.store.restore(backup);
+  a.equal((await f.store.loadLedger()).transactions[0].id,'uae');
+  await f.store.deleteLocalData();
+  ledger=await f.store.loadLedger();
+  a.equal(ledger.settings.currency,'AED');
+  a.equal(ledger.settings.onboarding,true);
+  a.equal(ledger.transactions.length,0);
+  await f.store.switchLedger('USD');
+  a.equal((await f.store.loadLedger()).transactions[0].id,'original');
+ }finally{f.cleanup();}
+});

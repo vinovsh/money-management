@@ -1,3 +1,4 @@
+const {isSupportedCurrency}=require('./currencies.cjs');
 const CATEGORY_SEEDS = [
   ['food','Food & groceries','basket','#F47C69','expense'],
   ['coffee','Coffee & dining','cup','#DBA46C','expense'],
@@ -83,7 +84,7 @@ function validateSnapshot(s) {
     const ids=new Set();for(const item of d[key]){if(!item||typeof item.id!=='string'||!item.id||ids.has(item.id))throw new Error('Backup contains invalid or duplicate records.');ids.add(item.id);}
   }
   if(!d.accounts.length||!d.categories.length)throw new Error('Backup needs an account and categories.');
-  if(!['USD','INR','EUR','GBP','AUD','CAD'].includes(d.settings?.currency))throw new Error('Unsupported backup currency.');
+  if(!isSupportedCurrency(d.settings?.currency))throw new Error('Unsupported backup currency.');
   if(typeof d.settings.name!=='string'||d.settings.name.length>60)throw new Error('Invalid profile in backup.');
   if(d.settings.theme!==undefined&&!['light','dark','system'].includes(d.settings.theme))throw new Error('Invalid backup theme.');
   if(d.settings.primaryColor!==undefined&&(typeof d.settings.primaryColor!=='string'||!/^#[0-9a-f]{6}$/i.test(d.settings.primaryColor)))throw new Error('Invalid backup primary color.');

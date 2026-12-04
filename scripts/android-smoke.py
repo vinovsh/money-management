@@ -158,3 +158,21 @@ scroll_to('Import Excel backup')
 with Path('dist/excel-backup-smoke.png').open('wb') as image:
     subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=image, check=True, timeout=30)
 print('Excel backup and import are available in Settings and More.')
+
+# Changing language updates the current screen and survives an app restart.
+adb('shell', 'input', 'keyevent', '4')
+tap(scroll_to('Settings'))
+scroll_to('App language')
+tap(scroll_to('हिन्दी'))
+scroll_to('ऐप की भाषा')
+tap(scroll_to('தமிழ்'))
+scroll_to('செயலியின் மொழி')
+adb('shell', 'am', 'force-stop', 'com.moneywise')
+adb('shell', 'am', 'start', '-W', '-n', 'com.moneywise/.MainActivity')
+for _ in range(10):
+    if any(n.attrib.get('content-desc') == 'முகப்பு' for n in nodes()):
+        break
+    time.sleep(1)
+else:
+    raise RuntimeError('The selected app language did not persist after restart.')
+print('Tamil language switching and restart persistence passed.')
