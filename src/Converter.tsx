@@ -51,7 +51,7 @@ export function Converter({currency}:{currency:string}){
   async function refresh(){
    try{
     const response=await fetch(endpoint+key,{signal:controller.signal});
-    if(response.status===404){
+    if(response.status===404||response.status===422){
      if(active)setStatus({key,request,error:'No published rate for this currency pair.'});
      return;
     }
