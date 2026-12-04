@@ -1,4 +1,4 @@
-import {loadLanguage,saveLanguage,setLanguage,t,type Language} from './i18n';
+import {loadLanguage,saveLanguage,setLanguage,direction,t,type Language} from './i18n';
 import {useDialog,DialogProvider} from './Dialog';
 import {Guide} from './Guide';
 import {Templates,Recurring,Debts} from './Planning';
@@ -38,7 +38,7 @@ function WalletwayApp(){const showDialog=useDialog();
  function page(name:string){if(tabs.some(([t])=>t===name)){setTab(name);setSubpage('');}else setSubpage(name);}
  const mode=ledger?.settings.theme==='system'?(systemTheme||'light'):ledger?.settings.theme;applyTheme(mode,ledger?.settings.primaryColor);setMoneyLocale(ledger?.settings.locale||'en-IN');
  setLanguage(language);
- const base={flex:1,backgroundColor:C.bg} as const;
+ const base={flex:1,backgroundColor:C.bg,direction:direction()} as const;
  if(error)return <SafeAreaView style={base}><View style={{padding:26,flex:1,justifyContent:'center'}}><Text style={s.heading}>{t("Your data needs attention")}</Text><Text style={[s.text,{lineHeight:24,marginVertical:18}]}>{error}</Text><Text style={[s.muted,{marginBottom:22}]}>{t("Walletway has not reset or erased your ledger.")}</Text><Btn title={t("Try again")} onPress={initialize}/></View></SafeAreaView>;
  if(!ledger)return <SafeAreaView style={[base,{alignItems:'center',justifyContent:'center'}]}><ActivityIndicator color={C.teal} size="large"/><Text style={[s.muted,{marginTop:18}]}>{t("Opening your money space…")}</Text></SafeAreaView>;
  if(locked)return <SafeAreaView style={[base,{justifyContent:'center',padding:28}]}><Text style={s.heading}>{t("Walletway is locked")}</Text><Text style={[s.muted,{marginVertical:18}]}>{t("Unlock with your phone’s screen lock.")}</Text><Btn title={t("Unlock Walletway")} onPress={async()=>{try{if(await Local.authenticate())setLocked(false);}catch(e){showDialog(t("Unlock unavailable"),e instanceof Error?t(e.message):'Try again.');}}}/></SafeAreaView>;

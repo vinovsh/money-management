@@ -71,7 +71,7 @@ const topics=[
  {
   title:'Change your settings', icon:'filter', summary:'Currency, appearance, reminders and privacy',
   steps:[
-   'Open More → Settings → Separate currency ledgers to switch currency. Each ledger has its own records. The conversion calculator estimates a value using the rate you enter.',
+   'Open More → Settings → Separate currency ledgers to switch currency. Each ledger has its own records. The converter uses the latest published rate where available. Choose App language in Settings to change the interface language.',
    'Use Settings to change your name, number format, week start or Home card order. Open More → Appearance to change the theme or primary color. The eye button hides amounts on Home.',
    'In Settings, set the evening reminder and allow notifications. Enable App Lock to require your phone’s biometrics or screen lock when returning to Walletway.',
   ],

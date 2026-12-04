@@ -2,14 +2,15 @@ import {NativeModules} from 'react-native';
 import RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 import {snapshot} from './store';
-import {validateSnapshot} from './domain.cjs';
+import {minorDigits} from './currencies.cjs';
+import {validateSnapshot,minorToInput} from './domain.cjs';
 import type {Snapshot} from './models';
 const MAX_BYTES=25*1024*1024;
 
 export async function exportExcel():Promise<boolean>{
  const data=await snapshot();
  const name='Walletway-'+data.data.settings.currency+'-'+data.createdAt.replace(/[:.]/g,'-')+'.xlsx';
- return (await NativeModules.LocalFeatures.saveExcelBackup(name,JSON.stringify(data)))===true;
+ return (await NativeModules.LocalFeatures.saveExcelBackup(name,JSON.stringify({...data,currencyMinorDigits:minorDigits(data.data.settings.currency)})))===true;
 }
 export async function importExcel():Promise<Snapshot|null>{
  const text=await NativeModules.LocalFeatures.openExcelBackup();
@@ -26,7 +27,7 @@ export async function importExcel():Promise<Snapshot|null>{
 export async function safetySnapshot(){const backup=await snapshot();const path=`${RNFS.DocumentDirectoryPath}/pre-restore-${backup.data.settings.datasetId}-${Date.now()}.json`;await RNFS.writeFile(path,JSON.stringify(backup),'utf8');return path;}
 export async function exportCSV(ledger:Snapshot['data']){
  const safe=(v:string)=>'"'+(/^[=+@\-\t\r]/.test(v)?"'"+v:v).replace(/"/g,'""')+'"';
- const rows=ledger.transactions.filter(t=>!t.deletedAt).map(t=>[t.date,t.time||'',t.type,(t.amount/100).toFixed(2),ledger.settings.currency,ledger.accounts.find(a=>a.id===t.accountId)?.name||'',ledger.accounts.find(a=>a.id===t.destinationId)?.name||'',ledger.categories.find(c=>c.id===t.categoryId)?.name||'',t.note,t.tags].map(safe).join(','));
+ const rows=ledger.transactions.filter(t=>!t.deletedAt).map(t=>[t.date,t.time||'',t.type,minorToInput(t.amount,ledger.settings.currency),ledger.settings.currency,ledger.accounts.find(a=>a.id===t.accountId)?.name||'',ledger.accounts.find(a=>a.id===t.destinationId)?.name||'',ledger.categories.find(c=>c.id===t.categoryId)?.name||'',t.note,t.tags].map(safe).join(','));
  const path=`${RNFS.CachesDirectoryPath}/moneywise-report.csv`;await RNFS.writeFile(path,['Date,Time,Type,Amount,Currency,Account,Destination,Category,Note,Tags',...rows].join('\r\n'),'utf8');try{await Share.open({url:`file://${path}`,type:'text/csv',title:'Export financial data (unencrypted)',failOnCancel:false});}finally{await RNFS.unlink(path).catch(()=>{});}
 }
 

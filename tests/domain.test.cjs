@@ -33,12 +33,33 @@ test('calendar amounts keep full digits and leave zero-value cells empty',()=>{
  }finally{d.setMoneyLocale('en-IN');}
 });
 
-test('every offered currency has two minor-unit digits and a unique code',()=>{
- const {currencies,isSupportedCurrency}=require('../src/currencies.cjs');
+test('currency precision preserves legacy cents and handles zero and three decimal places',()=>{
+ const {currencies,isSupportedCurrency,minorDigits}=require('../src/currencies.cjs');
+ const legacy='INR USD EUR GBP AUD BDT BRL CAD CNY CZK DKK EGP HKD ILS KES LKR MXN MYR NPR NZD NGN NOK PHP PLN QAR SAR SGD ZAR SEK CHF TWD THB TRY AED'.split(' ');
  a.equal(new Set(currencies.map(option=>option.code)).size,currencies.length);
- for(const {code} of currencies){
-  a.ok(isSupportedCurrency(code));
-  a.equal(new Intl.NumberFormat('en',{style:'currency',currency:code}).resolvedOptions().maximumFractionDigits,2,code);
- }
- a.equal(isSupportedCurrency('JPY'),false);
+ for(const code of legacy)a.equal(minorDigits(code),2,code);
+ for(const {code} of currencies)a.ok(isSupportedCurrency(code));
+ a.equal(isSupportedCurrency('XXX'),false);
+ a.equal(d.moneyToMinor('123','JPY'),123);
+ a.throws(()=>d.moneyToMinor('123.1','JPY'));
+ a.equal(d.moneyToMinor('١٢٫٣٤٥','KWD'),12345);
+ a.equal(d.signedMoneyToMinor('-0,001','KWD'),-1);
+ a.equal(d.minorToInput(-1,'KWD'),'-0.001');
+ a.equal(d.formatCalendarAmount(1234,'KWD'),'1.234');
+ a.equal(d.formatCalendarAmount(1234,'JPY'),'1,234');
+});
+
+test('converter validates pair and rounds exactly to the target minor unit',()=>{
+ const {convertAmount,validateRate}=require('../src/exchange.cjs');
+ const row={base:'USD',quote:'JPY',rate:150.5,date:'2026-12-04'};
+ a.deepEqual(validateRate(row,'USD','JPY'),row);
+ a.equal(validateRate(row,'JPY','USD'),null);
+ a.equal(validateRate({...row,rate:0},'USD','JPY'),null);
+ a.equal(validateRate({...row,date:'2026-02-30'},'USD','JPY'),null);
+ a.equal(convertAmount('1.00','USD','JPY',150.5),151);
+ a.equal(convertAmount('10','JPY','KWD',0.01235),124);
+ a.equal(convertAmount('0.01','USD','KWD','5e-2'),1);
+ a.equal(convertAmount('0.01','USD','KWD','0.04999999999999'),0);
+ a.equal(convertAmount('1.001','USD','JPY',150),null);
+ a.equal(convertAmount('999999999999','USD','KWD',2000000),null);
 });

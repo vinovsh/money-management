@@ -66,7 +66,7 @@ export function MonthGrid(props:Props){
       return <Pressable key={date} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected}} onPress={()=>props.onSelect(date)} style={[cell,{backgroundColor:selected?C.tealLight:C.surface}]}>
        <Text style={{color:selected||date===currentDate?C.teal:C.ink,fontWeight:'700',fontSize:12,paddingHorizontal:4,paddingTop:3}}>{day}</Text>
        {visible.length>0&&<View style={{paddingHorizontal:1,paddingTop:6,gap:4}}>
-        {visible.map(([label,amount])=><Text key={label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3} style={{color:amountColor(label),fontWeight:'600',fontVariant:['tabular-nums'],fontSize:10,textAlign:'right'}}>{formatCalendarAmount(amount)}</Text>)}
+        {visible.map(([label,amount])=><Text key={label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3} style={{color:amountColor(label),fontWeight:'600',fontVariant:['tabular-nums'],fontSize:10,textAlign:'right'}}>{formatCalendarAmount(amount,currency)}</Text>)}
        </View>}
       </Pressable>;
      })}

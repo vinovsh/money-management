@@ -29,7 +29,10 @@ internal object ExcelBackup {
     fun write(output: OutputStream, snapshot: String) {
         val bytes = snapshot.toByteArray(Charsets.UTF_8)
         require(bytes.size <= LIMIT) { "Backup exceeds the 25 MB limit." }
-        val data = JSONObject(snapshot).getJSONObject("data")
+        val envelope = JSONObject(snapshot)
+        val digits = envelope.optInt("currencyMinorDigits", 2)
+        require(digits in 0..4) { "Invalid currency minor-unit precision." }
+        val data = envelope.getJSONObject("data")
         val currency = data.getJSONObject("settings").getString("currency")
         val transactions = data.getJSONArray("transactions")
         ZipOutputStream(output).use { zip ->
@@ -56,7 +59,7 @@ internal object ExcelBackup {
                 if (!item.isNull("deletedAt")) continue
                 emit("<row>")
                 listOf("date", "time", "type").forEach { emit(cell(item.optString(it, ""))) }
-                val amount = java.math.BigDecimal.valueOf(item.getLong("amount"), 2).toPlainString()
+                val amount = java.math.BigDecimal.valueOf(item.getLong("amount"), digits).toPlainString()
                 emit("<c><v>$amount</v></c>")
                 listOf(currency, item.optString("note", ""), item.optString("tags", "")).forEach { emit(cell(it)) }
                 emit("</row>")

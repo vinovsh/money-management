@@ -1,4 +1,4 @@
-import {t} from './i18n';
+import {direction,t} from './i18n';
 import React,{createContext,useContext,useState} from 'react';
 import {Keyboard,Modal,ScrollView,Text,View} from 'react-native';
 import {Btn,C,s} from './ui';
@@ -22,7 +22,7 @@ export function DialogProvider({children}:{children:React.ReactNode}){
  }
  return <DialogContext.Provider value={show}>{children}{prompt&&(
   <Modal transparent animationType="none" onRequestClose={()=>choose(prompt.actions.find(action=>action.style==='cancel'))}>
-   <View style={{flex:1,backgroundColor:'#0008',justifyContent:'center',alignItems:'center',padding:24}}>
+   <View style={{flex:1,backgroundColor:'#0008',justifyContent:'center',alignItems:'center',padding:24,direction:direction()}}>
     <View accessibilityViewIsModal style={{width:'100%',maxWidth:420,maxHeight:'90%',padding:20,borderRadius:24,backgroundColor:C.surface,borderWidth:1,borderColor:C.line}}>
      <ScrollView bounces={false}>
       <Text accessibilityRole="header" style={s.heading}>{t(prompt.title)}</Text>

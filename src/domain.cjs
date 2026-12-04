@@ -1,4 +1,4 @@
-const {isSupportedCurrency}=require('./currencies.cjs');
+const {isSupportedCurrency,minorDigits}=require('./currencies.cjs');
 const CATEGORY_SEEDS = [
   ['food','Food & groceries','basket','#F47C69','expense'],
   ['coffee','Coffee & dining','cup','#DBA46C','expense'],
@@ -18,24 +18,59 @@ function validDate(value) {
   const [y,m,d]=value.split('-').map(Number); const dt=new Date(Date.UTC(y,m-1,d));
   return y>=1900 && y<=2200 && dt.getUTCFullYear()===y && dt.getUTCMonth()===m-1 && dt.getUTCDate()===d;
 }
-function moneyToMinor(text) {
-  const s=String(text).trim();
-  if(!/^\d{1,12}(\.\d{0,2})?$/.test(s)) throw new Error('Enter a positive amount with at most two decimal places.');
-  const [whole,decimal='']=s.split('.'); const result=Number(whole)*100+Number(decimal.padEnd(2,'0'));
-  if (!Number.isSafeInteger(result) || result<=0) throw new Error('Amount must be greater than zero.');
-  return result;
+function decimalInput(text){
+ return String(text).trim().replace(/[٠-٩۰-۹]/g,char=>String(char.charCodeAt(0)%16))
+  .replace(/[,.٫]/g,'.');
 }
-function signedMoneyToMinor(text) {
-  if(String(text).trim()==='' || /^-?0(?:\.0{0,2})?$/.test(String(text).trim())) return 0;
-  const negative=String(text).trim().startsWith('-');
-  return (negative?-1:1)*moneyToMinor(negative?String(text).trim().slice(1):text);
+function parseMinor(text,currency){
+  const digits=minorDigits(currency);
+  const value=decimalInput(text);
+  const [whole,decimal='']=value.split('.');
+  if(!/^\d{1,12}(?:\.\d*)?$/.test(value)||decimal.length>digits||(!digits&&value.includes('.'))) return NaN;
+  const amount=Number(whole)*10**digits+Number(decimal.padEnd(digits,'0'));
+  return Number.isSafeInteger(amount)?amount:NaN;
 }
-function minorToInput(value){return (value/100).toFixed(2);}
+function moneyToMinor(text,currency='USD'){
+  const amount=parseMinor(text,currency);
+  if(!Number.isFinite(amount))throw new Error(minorDigits(currency)===2?'Enter a positive amount with at most two decimal places.':'Enter a valid amount for this currency.');
+  if(amount<=0)throw new Error('Amount must be greater than zero.');
+  return amount;
+}
+function signedMoneyToMinor(text,currency='USD'){
+  const value=String(text).trim();
+  if(!value)return 0;
+  const magnitude=value.startsWith('-')?value.slice(1):value;
+  if(parseMinor(magnitude,currency)===0)return 0;
+  return (value.startsWith('-')?-1:1)*moneyToMinor(magnitude,currency);
+}
+function splitMinor(value,digits){
+  const scale=10**digits;
+  const remainder=value%scale;
+  const whole=(value-remainder)/scale;
+  const fraction=String(Math.abs(remainder)).padStart(digits,'0');
+  return {whole:value<0&&whole===0?-0:whole,fraction};
+}
+function minorToInput(value,currency='USD'){
+  const digits=minorDigits(currency);
+  const {whole,fraction}=splitMinor(value,digits);
+  return (Object.is(whole,-0)?'-0':String(whole))+(digits?'.'+fraction:'');
+}
 let moneyLocale='en-IN';
+const currencyFormats=new Map();
 function setMoneyLocale(locale){moneyLocale=['en-IN','en-US','en-GB'].includes(locale)?locale:'en-IN';}
-function formatMoney(value,currency='USD') {
-  return new Intl.NumberFormat(moneyLocale,{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(value/100);
+function formatMinor(value,code,useSymbol){
+  const digits=minorDigits(code);
+  const key=moneyLocale+'/'+(useSymbol?code:digits);
+  let formatter=currencyFormats.get(key);
+  if(!formatter){
+    const options={minimumFractionDigits:digits,maximumFractionDigits:digits};
+    formatter=new Intl.NumberFormat(moneyLocale,useSymbol?{...options,style:'currency',currency:code}:options);
+    currencyFormats.set(key,formatter);
+  }
+  const {whole,fraction}=splitMinor(value,digits);
+  return formatter.formatToParts(whole).map(part=>part.type==='fraction'?fraction:part.value).join('');
 }
+function formatMoney(value,currency='USD'){return formatMinor(value,currency,true);}
 function monthBounds(value=today()) {
   const [y,m]=value.split('-').map(Number);
   return {from:`${y}-${String(m).padStart(2,'0')}-01`,to:`${y}-${String(m).padStart(2,'0')}-${new Date(y,m,0).getDate()}`};
@@ -100,7 +135,7 @@ function validateSnapshot(s) {
   if(s.attachments!==undefined){if(!s.attachments||typeof s.attachments!=='object'||Array.isArray(s.attachments))throw new Error('Invalid receipt archive.');let bytes=0;for(const [id,data] of Object.entries(s.attachments)){if(!d.transactions.some(t=>t.id===id)||typeof data!=='string'||!data.length||data.length%4||!/^[A-Za-z0-9+/]*={0,2}$/.test(data)||data.length>7*1024*1024)throw new Error('Invalid receipt attachment.');bytes+=data.length;}if(bytes>17*1024*1024)throw new Error('Receipt archive is too large.');}
   return s;
 }
-module.exports={CATEGORY_SEEDS,today,validDate,moneyToMinor,signedMoneyToMinor,minorToInput,formatMoney,monthBounds,dayCount,filterTransactions,summary,accountBalance,categoryTotals,validateTransaction,validateSnapshot};
+module.exports={CATEGORY_SEEDS,today,validDate,moneyToMinor,signedMoneyToMinor,minorToInput,formatMoney,monthBounds,dayCount,filterTransactions,summary,accountBalance,categoryTotals,validateTransaction,validateSnapshot,decimalInput};
 
 function reorderCategories(categories,ids){
  if(ids.length!==new Set(ids).size||ids.some(id=>!categories.some(c=>c.id===id)))throw new Error('Invalid category order.');
@@ -115,19 +150,7 @@ module.exports.setMoneyLocale=setMoneyLocale;
 
 module.exports.safeAdd=safeAdd;
 
-let decimalFormat;
-let decimalLocale;
-function formatCalendarAmount(value){
-  if(decimalLocale!==moneyLocale){
-    decimalLocale=moneyLocale;
-    decimalFormat=new Intl.NumberFormat(moneyLocale,{minimumFractionDigits:2,maximumFractionDigits:2});
-  }
-  // Format integer and minor units separately to retain the exact stored cents.
-  const whole=Math.trunc(value/100);
-  const fraction=String(Math.abs(value%100)).padStart(2,'0');
-  return decimalFormat.formatToParts(value<0&&whole===0?-0:whole)
-    .map(part=>part.type==='fraction'?fraction:part.value).join('');
-}
+function formatCalendarAmount(value,currency='USD'){return formatMinor(value,currency,false);}
 function calendarDayAmounts(totals){
   return [['Income',totals.income],['Expenses',totals.spending],['Net',totals.net]]
     .filter(([,amount])=>amount!==0);
