@@ -1,11 +1,12 @@
+import {useDialog} from './Dialog';
 import React from 'react';
-import {Alert,Text} from 'react-native';
+import {Text} from 'react-native';
 import {useApp} from './context';
 import {Btn,Card,s} from './ui';
 import * as Backup from './backup';
 import * as Store from './store';
 
-export function ExcelBackup(){
+export function ExcelBackup(){const showDialog=useDialog();
  const {ledger,act,undo,busy,excelDraft,setExcelDraft}=useApp();
  const {currency,datasetId:ledgerId}=ledger.settings;
  const draft=excelDraft?.ledgerId===ledgerId&&excelDraft.currency===currency?excelDraft:null;
@@ -29,7 +30,7 @@ export function ExcelBackup(){
  function confirm(){
   if(!preview)return;
   const selected=preview;
-  Alert.alert('Replace '+currency+' ledger?', 'Import replaces the records in this ledger with the records from the workbook.',[
+  showDialog('Replace '+currency+' ledger?', 'Import replaces the records in this ledger with the records from the workbook.',[
    {text:'Cancel',style:'cancel'},
    {text:'Replace ledger',style:'destructive',onPress:async()=>{
     if(await act(async()=>{
@@ -37,7 +38,7 @@ export function ExcelBackup(){
      if(current.settings.currency!==currency||current.settings.datasetId!==ledgerId)throw new Error('The active ledger changed. Open the workbook again.');
      await Backup.safetySnapshot();
      await Store.restore(selected);
-    })){undo(null);setExcelDraft(null);Alert.alert('Import complete',currency+' ledger restored.');}
+    })){undo(null);setExcelDraft(null);showDialog('Import complete',currency+' ledger restored.');}
    }},
   ]);
  }

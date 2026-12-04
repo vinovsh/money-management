@@ -105,3 +105,31 @@ type Profiles={active:string;items:{id:string;currency:string;name:string}[]};
 let activeDatabaseName='moneywise.db';let openingProfileOverride=false;
 export async function ledgerProfiles():Promise<Profiles>{if(await RNFS.exists(PROFILE_PATH)){const result=JSON.parse(await RNFS.readFile(PROFILE_PATH,'utf8'));if(!Array.isArray(result.items)||!result.items.some((p:any)=>p.id===result.active)||result.items.some((p:any)=>!/^moneywise(?:-[A-Z]{3})?\.db$/.test(p.id)||!['USD','INR','EUR','GBP','AUD','CAD'].includes(p.currency)))throw new Error('Ledger selection needs recovery. Your databases are preserved.');return result;}const current=database?await loadLedger():null;return {active:'moneywise.db',items:[{id:'moneywise.db',currency:current?.settings.currency||'USD',name:'Main ledger'}]};}
 export async function switchLedger(currency:string){if(!['USD','INR','EUR','GBP','AUD','CAD'].includes(currency))throw new Error('Unsupported ledger currency.');const profiles=await ledgerProfiles();let chosen=profiles.items.find(p=>p.currency===currency);if(!chosen){chosen={id:'moneywise-'+currency+'.db',currency,name:currency+' ledger'};profiles.items.push(chosen);}const old=activeDatabaseName;await new Promise<void>((resolve,reject)=>database.close(resolve,reject));database=undefined;storeReady=false;activeDatabaseName=chosen.id;openingProfileOverride=true;try{await openStore();const ledger=await loadLedger();if(!ledger.settings.onboarding)await saveSettings({...ledger.settings,currency,onboarding:true,locale:'en-IN'});profiles.active=chosen.id;const temp=PROFILE_PATH+'.tmp';await RNFS.writeFile(temp,JSON.stringify(profiles),'utf8');await RNFS.moveFile(temp,PROFILE_PATH);}catch(error){activeDatabaseName=old;database=undefined;storeReady=false;await openStore();throw error;}finally{openingProfileOverride=false;}}
+
+export function categoryInUse(categoryId:string,ledger:Ledger){
+ const transactions=ledger.transactions.filter(item=>item.categoryId===categoryId);
+ const linkedExpenses=new Set(ledger.transactions.flatMap(item=>item.refundOfId?[item.refundOfId]:[]));
+ return transactions.some(item=>!item.deletedAt||linkedExpenses.has(item.id))||
+  ledger.budgets.some(item=>item.categoryId===categoryId)||
+  (ledger.settings.templates||[]).some(item=>item.categoryId===categoryId)||
+  (ledger.settings.recurring||[]).some(item=>item.categoryId===categoryId);
+}
+
+export async function deleteCategory(categoryId:string){
+ const ledger=await loadLedger();
+ if(categoryInUse(categoryId,ledger))throw new Error('This category is in use. Reassign or remove the records that use it before deleting it.');
+ // Unlinked soft-deleted records would otherwise retain a dangling category in backups.
+ const deleted=ledger.transactions.filter(item=>item.categoryId===categoryId&&item.deletedAt);
+ await atomic([
+  ...deleted.flatMap(item=>[
+   {sql:'DELETE FROM transaction_index WHERE id=? AND EXISTS (SELECT 1 FROM transactions WHERE id=? AND payload=?)',args:[item.id,item.id,JSON.stringify(item)]},
+   {sql:'DELETE FROM transactions WHERE id=? AND payload=?',args:[item.id,JSON.stringify(item)]},
+  ]),
+  {sql:'DELETE FROM categories WHERE id=?',args:[categoryId]},
+ ]);
+ const removedIds=new Set(deleted.map(item=>item.id));
+ const retainedReceipts=new Set(ledger.transactions.filter(item=>!removedIds.has(item.id)).map(item=>item.receipt));
+ await Promise.all(deleted.map(async item=>{
+  if(item.receipt&&!retainedReceipts.has(item.receipt))await RNFS.unlink(item.receipt).catch(()=>{});
+ }));
+}

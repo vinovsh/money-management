@@ -4,6 +4,7 @@ import Svg,{Path,Circle,Rect,Line} from 'react-native-svg';
 export const C={bg:'#F5F7F8',surface:'#FFFFFF',ink:'#18243A',muted:'#59677B',line:'#E8EDF0',teal:'#315ACB',tealLight:'#EDF2FF',red:'#B83E2A',green:'#167451',greenLight:'#EBF8F0',purple:'#9685D5',amber:'#E8B342'};
 export const EXTRA_ICONS=['plane','train','bike','fuel','phone','wifi','school','book','music','game','pet','baby','doctor','fitness','restaurant','grocery','rent','electric','water','insurance','tax','investment','salary','subscription'];
 const paths:Record<string,string>={
+ edit:'M4 16v4h4L21 7l-4-4L4 16zM14 6l4 4',
  clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l4 2',
  plane:'M2 12l8-2V3l2-1 2 8 8 2v2l-8 1v5l-2 2-2-2v-5l-8-1z',
  train:'M5 3h14v15H5zM5 10h14M9 3v7M15 3v7M8 14h1M15 14h1M8 18l-3 4M16 18l3 4',

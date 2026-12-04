@@ -36,3 +36,29 @@ test('advanced budget options survive persistence and invalid edits',async()=>{
   a.deepEqual((await f.store.loadLedger()).budgets[0],budget);
  }finally{f.cleanup();}
 });
+
+test('category deletion protects transaction, budget, template and recurrence references',async()=>{
+ const f=fixture();
+ try{
+  await f.store.openStore();
+  const ledger=await f.store.loadLedger();
+  const category=ledger.categories.find(item=>item.id==='food');
+  const expense=tx('expense');
+  const template={...expense,name:'Groceries'};
+  const references=[
+   {...ledger,transactions:[expense]},
+   {...ledger,budgets:[{id:'budget',name:'Food',amount:100,categoryId:category.id}]},
+   {...ledger,settings:{...ledger.settings,templates:[template]}},
+   {...ledger,settings:{...ledger.settings,recurring:[{...template,nextDate:expense.date,interval:'weekly',mode:'automatic',enabled:true,anchorDay:10}]}},
+  ];
+  for(const state of references)a.equal(f.store.categoryInUse(category.id,state),true);
+  await f.store.saveTransaction(expense,ledger);
+  await a.rejects(f.store.deleteCategory(category.id),/in use/);
+  await f.store.deleteTransaction(expense);
+  await f.store.deleteCategory(category.id);
+  const restored=await f.store.snapshot();
+  a.ok(!restored.data.categories.some(item=>item.id===category.id));
+  a.ok(!restored.data.transactions.some(item=>item.id===expense.id));
+  await f.store.restore(restored);
+ }finally{f.cleanup();}
+});

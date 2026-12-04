@@ -115,7 +115,7 @@ tap(scroll_to('Guide'))
 if not any(n.attrib.get('text') == 'Your Walletway guide' for n in nodes()):
     raise RuntimeError('Guide did not open from More.')
 tap(scroll_to('Back up and recover'))
-scroll_to('Walletway 0.8.2 · Guide')
+scroll_to('Walletway 0.8.3 · Guide')
 with Path('dist/guide-smoke.png').open('wb') as image:
     subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=image, check=True, timeout=30)
 logs = adb('logcat', '-d')

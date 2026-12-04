@@ -1,7 +1,7 @@
-import React,{useRef,useState} from 'react';
+import React,{useMemo,useRef,useState} from 'react';
 import {View,Text,Pressable,Animated,PanResponder,AccessibilityInfo} from 'react-native';
 import {C,s,Icon} from './ui';
-import {summary,filterTransactions,formatMoney,today} from './domain.cjs';
+import {summary,formatMoney,monthBounds,today} from './domain.cjs';
 import type {Transaction} from './models';
 type Props={month:Date;selected:string;transactions:Transaction[];currency:string;weekStart?:number;onNavigate:(step:number)=>void;onSelect:(date:string)=>void};
 function compact(amount:number){const value=amount/100;const abs=Math.abs(value);return abs>=1000000?`${(value/1000000).toFixed(1)}M`:abs>=1000?`${(value/1000).toFixed(1)}K`:value.toFixed(2);}
@@ -9,6 +9,68 @@ export function MonthGrid(props:Props){
  const offset=useRef(new Animated.Value(0)).current;const [width,setWidth]=useState(300);const state=useRef({props,width});state.current={props,width};const animating=useRef(false);const reducedMotion=useRef(false);React.useEffect(()=>{AccessibilityInfo.isReduceMotionEnabled().then(value=>{reducedMotion.current=value;});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',value=>{reducedMotion.current=value;});return()=>sub.remove();},[]);
  function navigate(step:number){if(animating.current)return;if(reducedMotion.current){offset.setValue(0);state.current.props.onNavigate(step);return;}animating.current=true;const w=state.current.width;Animated.timing(offset,{toValue:-step*w,duration:150,useNativeDriver:true}).start(({finished})=>{if(!finished){offset.setValue(0);animating.current=false;return;}state.current.props.onNavigate(step);offset.setValue(step*w);Animated.timing(offset,{toValue:0,duration:180,useNativeDriver:true}).start(()=>{animating.current=false;});});}
  const responder=useRef(PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>!animating.current&&Math.abs(g.dx)>14&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderMove:(_,g)=>offset.setValue(Math.max(-state.current.width,Math.min(state.current.width,g.dx))),onPanResponderRelease:(_,g)=>{if(Math.abs(g.dx)>45||Math.abs(g.vx)>0.5)navigate(g.dx<0?1:-1);else Animated.spring(offset,{toValue:0,useNativeDriver:true}).start();},onPanResponderTerminate:()=>Animated.spring(offset,{toValue:0,useNativeDriver:true}).start()})).current;
- const y=props.month.getFullYear(),m=props.month.getMonth();const first=(new Date(y,m,1).getDay()-(props.weekStart??1)+7)%7;const count=new Date(y,m+1,0).getDate();
- return <><View style={[s.row,{marginBottom:14}]}><Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={()=>navigate(-1)} style={{padding:12}}><Icon name="back"/></Pressable><Text style={s.section}>{props.month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text><Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={()=>navigate(1)} style={{padding:12}}><Icon name="next"/></Pressable></View><Text style={[s.muted,{marginBottom:12,fontSize:11}]}>Spent / Income · {props.currency} · K = thousand, M = million</Text><View style={{overflow:'hidden'}} onLayout={event=>setWidth(event.nativeEvent.layout.width)} {...responder.panHandlers}><Animated.View style={{transform:[{translateX:offset}]}}><View style={{flexDirection:'row'}}>{Array.from({length:7},(_,i)=>['S','M','T','W','T','F','S'][(i+(props.weekStart??1))%7]).map((day,i)=><Text key={i} style={[s.muted,{width:'14.2857%',textAlign:'center',marginBottom:8}]}>{day}</Text>)}</View><View style={{flexDirection:'row',flexWrap:'wrap'}}>{Array.from({length:Math.ceil((first+count)/7)*7},(_,i)=>{const day=i-first+1;if(day<1||day>count)return <View key={i} style={{width:'14.2857%',height:84}}/>;const date=`${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;const values=summary(filterTransactions(props.transactions,{from:date,to:date}));return <View key={date} style={{width:'14.2857%',padding:2}}><Pressable accessibilityRole="button" accessibilityLabel={`${date}. Spent ${formatMoney(values.spending,props.currency)}. Income ${formatMoney(values.income,props.currency)}.`} accessibilityState={{selected:props.selected===date}} onPress={()=>props.onSelect(date)} style={{height:80,alignItems:'center',justifyContent:'center',borderRadius:8,borderWidth:1,borderColor:props.selected===date?C.teal:C.line,backgroundColor:props.selected===date?C.tealLight:C.surface}}><View style={{width:24,height:24,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:props.selected===date?C.teal:date===today()?C.tealLight:'transparent'}}><Text style={{fontSize:12,color:props.selected===date?'white':C.ink,fontWeight:'700'}}>{day}</Text></View><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{color:C.red,fontWeight:'700',fontSize:9,marginTop:7}}>{compact(values.spending)}</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{color:C.green,fontWeight:'700',fontSize:9,marginTop:4}}>{compact(values.income)}</Text></Pressable></View>;})}</View></Animated.View></View><View style={[s.row,{marginTop:12}]}><Text style={{fontSize:11,color:C.red}}>Spent</Text><Text style={{fontSize:11,color:C.green}}>Income</Text><Text style={[s.muted,{fontSize:11}]}>Swipe ← next · previous →</Text></View></>;
+ const {month,transactions,currency}=props;
+ const monthStart=today(month);
+ const {from,to}=monthBounds(monthStart);
+ const first=(month.getDay()-(props.weekStart??1)+7)%7;
+ const count=Number(to.slice(-2));
+ const byDate=useMemo(()=>{
+  const days=new Map<string,Transaction[]>();
+  for(const item of transactions){
+   if(item.deletedAt||item.date<from||item.date>to)continue;
+   const entries=days.get(item.date);
+   if(entries)entries.push(item);
+   else days.set(item.date,[item]);
+  }
+  return days;
+ },[from,to,transactions]);
+ const totals=summary([...byDate.values()].flat());
+ const amounts=(values:ReturnType<typeof summary>)=>[
+  {label:'Income',amount:values.income,color:C.teal},
+  {label:'Expenses',amount:values.spending,color:C.red},
+  {label:'Net',amount:values.net,color:C.ink},
+ ];
+ const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ const currentDate=today();
+ return <>
+  <View style={[s.row,{marginBottom:10}]}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={()=>navigate(-1)} style={{padding:12}}><Icon name="back"/></Pressable>
+   <Text style={s.section}>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
+   <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={()=>navigate(1)} style={{padding:12}}><Icon name="next"/></Pressable>
+  </View>
+  <View style={{flexDirection:'row',paddingVertical:10,backgroundColor:C.surface,borderTopWidth:1,borderColor:C.line}}>
+   {amounts(totals).map(({label,amount,color})=><View key={label} style={{flex:1,alignItems:'center',paddingHorizontal:4,minHeight:44}}>
+    <Text style={s.muted}>{label}</Text>
+    {amount!==0&&<Text numberOfLines={1} adjustsFontSizeToFit style={{color,fontSize:14,fontWeight:'700',marginTop:4}}>{formatMoney(amount,currency)}</Text>}
+   </View>)}
+  </View>
+  <View style={{overflow:'hidden',borderLeftWidth:1,borderTopWidth:1,borderColor:C.line}} onLayout={event=>setWidth(event.nativeEvent.layout.width)} {...responder.panHandlers}>
+   <Animated.View style={{transform:[{translateX:offset}]}}>
+    <View style={{flexDirection:'row',backgroundColor:C.surface}}>
+     {Array.from({length:7},(_,i)=>{
+      const index=(i+(props.weekStart??1))%7;
+      return <Text key={index} style={[s.muted,{flex:1,textAlign:'center',paddingVertical:7,color:index===0?C.red:index===6?C.teal:C.muted}]}>{weekdays[index]}</Text>;
+     })}
+    </View>
+    <View style={{flexDirection:'row',flexWrap:'wrap'}}>
+     {Array.from({length:Math.ceil((first+count)/7)*7},(_,index)=>{
+      const day=index-first+1;
+      const cell={width:'14.2857%' as const,minHeight:92,borderRightWidth:1,borderTopWidth:1,borderColor:C.line};
+      if(day<1||day>count)return <View key={index} style={[cell,{backgroundColor:C.bg}]}/>;
+      const date=from.slice(0,-2)+String(day).padStart(2,'0');
+      const selected=props.selected===date;
+      const visible=amounts(summary(byDate.get(date)||[])).filter(item=>item.amount!==0);
+      const label=[date,...visible.map(({label,amount})=>label+' '+formatMoney(amount,currency))].join('. ');
+      return <Pressable key={date} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected}} onPress={()=>props.onSelect(date)} style={[cell,{backgroundColor:selected?C.tealLight:C.surface}]}>
+       <Text style={{color:selected||date===currentDate?C.teal:C.ink,fontWeight:'700',fontSize:12,paddingHorizontal:4,paddingTop:3}}>{day}</Text>
+       <View style={{paddingHorizontal:3,paddingTop:6,gap:4}}>
+        {visible.map(({label,amount,color})=><Text key={label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={{color,fontWeight:'600',fontSize:10,textAlign:'right'}}>{compact(amount)}</Text>)}
+       </View>
+      </Pressable>;
+     })}
+    </View>
+   </Animated.View>
+   <View style={{height:1,backgroundColor:C.line}}/>
+  </View>
+ </>;
 }
