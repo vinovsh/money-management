@@ -20,3 +20,6 @@ export function reorderCategories(categories:Category[],ids:string[]):Category[]
 export function setMoneyLocale(locale:string):void;
 
 export function safeAdd(a:number,b:number):number;
+
+export function formatCalendarAmount(value:number):string;
+export function calendarDayAmounts(totals:ReturnType<typeof summary>):['Income'|'Expenses'|'Net',number][];

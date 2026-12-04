@@ -31,7 +31,7 @@ const topics=[
  {
   title:'Review the calendar and reports', icon:'calendar', summary:'Monthly totals, daily entries, charts and exports',
   steps:[
-   'Open Calendar and swipe or use the arrows to switch months. The grid shows days with recorded amounts. Tap a date for its transactions and daily note, or choose Agenda for a list.',
+   'Open Calendar and swipe or use the arrows to switch months. The grid shows days with recorded amounts. Tap a date for its transactions and daily note, or choose Daily for the selected day. Monthly lists daily balances alongside month totals. Yearly shows annual totals and a breakdown by month.',
    'Open Statistics to choose a period. Use the filter button for a custom date range, account, type, category, search or amount range.',
    'Review the charts or tap Export filtered PDF or Export filtered CSV to share the filtered report. Exported reports contain readable financial records.',
   ],

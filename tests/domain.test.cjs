@@ -20,3 +20,15 @@ test('custom categories and appearance survive backup validation',()=>{
 
 test('transaction time validates and legacy transactions stay compatible',()=>{const t=tx('expense',100);d.validateTransaction(t,accounts,d.CATEGORY_SEEDS);for(const time of ['00:00','23:59','09:30'])d.validateTransaction({...t,time},accounts,d.CATEGORY_SEEDS);for(const time of ['24:00','12:60','9:30',123])a.throws(()=>d.validateTransaction({...t,time},accounts,d.CATEGORY_SEEDS));});
 test('category reorder preserves IDs and rejects incomplete or mixed orders',()=>{const cs=[{id:'a',type:'expense'},{id:'b',type:'expense'},{id:'c',type:'income'}];const ordered=d.reorderCategories(cs,['b','a']);a.equal(ordered.find(c=>c.id==='b').order,0);a.equal(ordered.find(c=>c.id==='a').order,1);a.equal(ordered.find(c=>c.id==='c'),cs[2]);for(const ids of [['a'],['a','a'],['b','c'],['x']])a.throws(()=>d.reorderCategories(cs,ids));});
+
+test('calendar amounts keep full digits and leave zero-value cells empty',()=>{
+ d.setMoneyLocale('en-IN');
+ try{
+  a.equal(d.formatCalendarAmount(123456789),'12,34,567.89');
+  a.equal(d.formatCalendarAmount(-1),'-0.01');
+  a.equal(d.formatCalendarAmount(Number.MAX_SAFE_INTEGER),'9,00,71,99,25,47,409.91');
+  a.deepEqual(d.calendarDayAmounts(d.summary([])),[]);
+  a.deepEqual(d.calendarDayAmounts(d.summary([tx('transfer',1000)])),[]);
+  a.deepEqual(d.calendarDayAmounts(d.summary([tx('expense',100000)])),[['Expenses',100000],['Net',-100000]]);
+ }finally{d.setMoneyLocale('en-IN');}
+});

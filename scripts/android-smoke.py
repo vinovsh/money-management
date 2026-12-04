@@ -79,7 +79,7 @@ def find(text):
     candidates.sort(key=lambda n: n.attrib.get('clickable') != 'true')
     for node in candidates:
         x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.attrib['bounds']))
-        if y2 > y1 + 4 and y1 > 55 and y2 < height - (5 if text == 'More' else 45):
+        if y2 > y1 + 4 and y1 > 55 and y2 < height - (5 if text in ('More','Calendar') else 45):
             return node
     return None
 
@@ -95,6 +95,9 @@ def scroll_to(text, upwards=True):
         time.sleep(.5)
     raise RuntimeError('Could not scroll to ' + text)
 
+tap(scroll_to('Choose your currency, India, INR'))
+tap(scroll_to('Canada, CAD'))
+scroll_to('Choose your currency, Canada, CAD')
 tap(scroll_to('Let’s get started'))
 time.sleep(3)
 tap(scroll_to('Add a transaction'))
@@ -116,6 +119,17 @@ if 'FATAL EXCEPTION' in logs or 'com.facebook.react.common.JavascriptException' 
 with Path('dist/transaction-smoke.png').open('wb') as image:
     subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=image, check=True, timeout=30)
 print('Android onboarding, initial modal scroll and transaction save passed.')
+
+# Verify the calendar views and shared selection.
+tap(scroll_to('Calendar'))
+tap(scroll_to('Show daily view'))
+scroll_to('Next day')
+tap(scroll_to('Show monthly view'))
+scroll_to('Days in this month')
+tap(scroll_to('Show yearly view'))
+scroll_to('Monthly breakdown')
+tap(scroll_to('Show calendar view'))
+scroll_to('Next month')
 
 # Check the app guide.
 tap(scroll_to('More'))

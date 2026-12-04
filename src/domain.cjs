@@ -113,3 +113,23 @@ module.exports.reorderCategories=reorderCategories;
 module.exports.setMoneyLocale=setMoneyLocale;
 
 module.exports.safeAdd=safeAdd;
+
+let decimalFormat;
+let decimalLocale;
+function formatCalendarAmount(value){
+  if(decimalLocale!==moneyLocale){
+    decimalLocale=moneyLocale;
+    decimalFormat=new Intl.NumberFormat(moneyLocale,{minimumFractionDigits:2,maximumFractionDigits:2});
+  }
+  // Format integer and minor units separately to retain the exact stored cents.
+  const whole=Math.trunc(value/100);
+  const fraction=String(Math.abs(value%100)).padStart(2,'0');
+  return decimalFormat.formatToParts(value<0&&whole===0?-0:whole)
+    .map(part=>part.type==='fraction'?fraction:part.value).join('');
+}
+function calendarDayAmounts(totals){
+  return [['Income',totals.income],['Expenses',totals.spending],['Net',totals.net]]
+    .filter(([,amount])=>amount!==0);
+}
+module.exports.formatCalendarAmount=formatCalendarAmount;
+module.exports.calendarDayAmounts=calendarDayAmounts;

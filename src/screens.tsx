@@ -6,16 +6,17 @@ import {homeCardOrder,budgetUsage,previousRange,addDays,dueOccurrences} from './
 import * as Local from './local';
 import {prepareAds} from './advertising';
 import {formatTime} from './time.cjs';
-import {MonthGrid} from './MonthGrid';
+import {MonthGrid,CalendarTotals} from './MonthGrid';
+import {CurrencyPicker,type CurrencyCode} from './CurrencyPicker';
 import {DateField} from './DateField';
-import React,{useState,useEffect} from 'react';
-import {View,Text,Pressable,ScrollView,FlatList,Switch,useWindowDimensions} from 'react-native';
+import React,{useState,useEffect,useMemo} from 'react';
+import {View,Text,Pressable,ScrollView,FlatList,useWindowDimensions} from 'react-native';
 import {BannerAd,BannerAdSize,TestIds} from 'react-native-google-mobile-ads';
 import {useApp} from './context';
 import {Card,Btn,Chip,Field,Section,Icon,Empty,Sheet,Progress,C,s,PRIMARY_COLORS} from './ui';
 import {TransactionForm,AccountForm,BudgetForm,GoalForm} from './forms';
 import {Donut,Trend,Comparison} from './charts';
-import {formatMoney,summary,filterTransactions,monthBounds,today,dayCount,accountBalance,validDate,signedMoneyToMinor,safeAdd} from './domain.cjs';
+import {formatMoney,summary,filterTransactions,monthBounds,today,dayCount,accountBalance,validDate,safeAdd} from './domain.cjs';
 import * as Store from './store';
 import * as Backup from './backup';
 import {ExcelBackup} from './ExcelBackup';
@@ -98,17 +99,101 @@ export function Statistics(){const showDialog=useDialog();
  {!valid||!amountsValid?<Empty title="Check your filters" body="Use valid dates in order, a range of ten years or less, and valid minimum/maximum amounts."/>:<><Text style={[s.muted,{marginVertical:12}]}>{from} — {to} · {list.length} matching records</Text><Card><Text style={s.muted}>Net expenses</Text><Text style={[s.heading,{fontSize:32,marginTop:8}]}>{formatMoney(totals.spending,currency)}</Text><View style={[s.row,{marginTop:18}]}><View><Text style={s.muted}>Daily average</Text><Text style={[s.text,{fontWeight:'700',marginTop:5}]}>{formatMoney(Math.round(totals.spending/dayCount(from,to)),currency)}</Text></View><View><Text style={s.muted}>Savings rate</Text><Text style={[s.text,{fontWeight:'700',marginTop:5}]}>{totals.income>0?`${Math.round(totals.net/totals.income*100)}%`:'Not available'}</Text></View></View></Card><Donut transactions={list} categories={ledger.categories} currency={currency}/><Trend transactions={list} from={from} to={to} currency={currency}/><Comparison transactions={list} currency={currency}/><PeriodInsights transactions={ledger.transactions} filter={{...filter,from,to,min:minValue,max:maxValue}} currency={currency}/><Btn title="Export filtered PDF" icon="export" secondary onPress={()=>showDialog('Export unencrypted PDF?','The report contains financial records.',[{text:'Cancel'},{text:'Export',onPress:()=>act(()=>Local.pdfReport(ledger,list,from,to))}])}/><Btn title="Export filtered CSV" icon="export" secondary onPress={()=>showDialog('Export unencrypted CSV?','This report contains financial data. Save or share it only somewhere you trust.',[{text:'Cancel',style:'cancel'},{text:'Export',onPress:()=>act(()=>Backup.exportCSV({...ledger,transactions:list}))}])}/><Section title="Matching transactions"/>{list.slice(0,20).map(t=><TransactionRow key={t.id} item={t}/>)}{list.length>20&&<Text style={[s.muted,{marginTop:12}]}>Showing the first 20. Export the filtered report for the complete list.</Text>}<TestAd/></>}
  </Page>;
 }
+const calendarTabs=['Daily','Calendar','Monthly','Yearly'] as const;
+type CalendarTab=typeof calendarTabs[number];
+
+function PeriodHeading({label,unit,onNavigate}:{label:string;unit:string;onNavigate:(step:number)=>void}){
+ return <View style={[s.row,{marginBottom:10}]}>
+  <Pressable accessibilityRole="button" accessibilityLabel={`Previous ${unit}`} onPress={()=>onNavigate(-1)} style={{padding:12}}><Icon name="back"/></Pressable>
+  <Text accessibilityRole="header" style={[s.section,{flex:1,textAlign:'center'}]}>{label}</Text>
+  <Pressable accessibilityRole="button" accessibilityLabel={`Next ${unit}`} onPress={()=>onNavigate(1)} style={{padding:12}}><Icon name="next"/></Pressable>
+ </View>;
+}
+
 export function Calendar(){
- const {ledger,act,add}=useApp();const [month,setMonth]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));const [selected,setSelected]=useState(today());const [agenda,setAgenda]=useState(false);const [note,setNote]=useState('');const journal=ledger.notes.find(n=>n.date===selected);
- const scheduled=(ledger.settings.recurring||[]).filter(rule=>dueOccurrences(rule,selected,1000).dates.includes(selected));
+ const {ledger,act,add}=useApp();
+ const [selected,setSelected]=useState(today);
+ const [tab,setTab]=useState<CalendarTab>('Calendar');
+ const [note,setNote]=useState('');
+ const day=new Date(selected+'T12:00:00');
+ const year=day.getFullYear();
+ const month=new Date(year,day.getMonth(),1);
+ const currency=ledger.settings.currency;
+ const locale=ledger.settings.locale||'en-IN';
+ const journal=ledger.notes.find(item=>item.date===selected);
  useEffect(()=>{setNote(journal?.body||'');},[selected,journal?.body]);
- const y=month.getFullYear(),m=month.getMonth(),count=new Date(y,m+1,0).getDate();const totals=summary(filterTransactions(ledger.transactions,{from:selected,to:selected}));const dayTx=filterTransactions(ledger.transactions,{from:selected,to:selected});const currency=ledger.settings.currency;
- function shift(n:number){const next=new Date(y,m+n,1);if(next.getFullYear()<1900||next.getFullYear()>2200)return;setMonth(next);setSelected(today(next));}
- return <Page><View style={{flexDirection:'row'}}><Chip title="Month" selected={!agenda} onPress={()=>setAgenda(false)}/><Chip title="Agenda" selected={agenda} onPress={()=>setAgenda(true)}/></View>{agenda?<Card><Text style={s.section}>{month.toLocaleDateString(ledger.settings.locale||'en-IN',{month:'long',year:'numeric'})}</Text><View style={s.row}><Btn secondary title="Previous" onPress={()=>shift(-1)}/><Btn secondary title="Next" onPress={()=>shift(1)}/></View>{Array.from({length:count},(_,i)=>`${y}-${String(m+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`).map(date=>{const tx=filterTransactions(ledger.transactions,{from:date,to:date});const value=summary(tx);return <Pressable key={date} onPress={()=>setSelected(date)} style={{paddingVertical:14,borderBottomWidth:1,borderBottomColor:C.line,backgroundColor:selected===date?C.tealLight:C.surface}}><Text style={s.text}>{date}{date===today()?' · Today':''}</Text>{(value.spending!==0||value.income!==0||value.net!==0)&&<Text style={[s.muted,{marginTop:6}]}>{[value.spending!==0?'Spent '+formatMoney(value.spending,currency):'',value.income!==0?'Income '+formatMoney(value.income,currency):'',value.net!==0?'Net '+formatMoney(value.net,currency):''].filter(Boolean).join(' · ')}</Text>}</Pressable>;})}</Card>:<View style={{marginHorizontal:-20,marginBottom:12}}><MonthGrid month={month} selected={selected} transactions={ledger.transactions} currency={currency} weekStart={ledger.settings.weekStart??1} onNavigate={shift} onSelect={setSelected}/><Pressable accessibilityRole="button" onPress={()=>{setMonth(new Date(new Date().getFullYear(),new Date().getMonth(),1));setSelected(today());}} style={{alignSelf:'flex-end',padding:10}}><Text style={s.link}>Today</Text></Pressable></View>}
- <Section title={new Date(selected+'T12:00:00').toLocaleDateString(ledger.settings.locale||'en-IN',{weekday:'long',month:'short',day:'numeric'})}/><View style={s.row}>{totals.spending!==0&&<Card style={{flex:1}}><Text style={s.muted}>Spent</Text><Text style={[s.amount,{color:C.red,marginTop:8}]}>{formatMoney(totals.spending,currency)}</Text></Card>}{totals.income!==0&&<Card style={{flex:1}}><Text style={s.muted}>Income</Text><Text style={[s.amount,{color:C.green,marginTop:8}]}>{formatMoney(totals.income,currency)}</Text></Card>}</View>
- {dayTx.length?<Card style={{paddingVertical:2}}>{dayTx.map(t=><TransactionRow key={t.id} item={t}/>)}</Card>:<Empty icon="calendar" title="No activity on this day" body="Your daily transactions will appear here." action="Add transaction" onPress={add}/>}
- {totals.net!==0&&<Card><Text style={s.section}>Net cash flow</Text><Text style={[s.amount,{marginTop:10}]}>{formatMoney(totals.net,currency)}</Text></Card>}{scheduled.length>0&&<Section title="Scheduled items"/>}{scheduled.map(r=><Card key={r.id}><Text style={s.text}>{r.name} · {formatMoney(r.amount,currency)}</Text><Text style={[s.muted,{marginTop:6}]}>{r.mode==='reminder'?'Reminder only':'Automatic on app open'}</Text></Card>)}
- <Section title="Daily money journal"/><Field label="Your note for this day" value={note} onChangeText={setNote} multiline placeholder="A small win, a spending reminder, a plan…"/><Btn title="Save daily note" secondary onPress={()=>act(()=>Store.saveNote({id:journal?.id||selected,date:selected,body:note.trim()}))}/>
+ const monthLabel=month.toLocaleDateString(locale,{month:'long',year:'numeric'});
+ const dayLabel=day.toLocaleDateString(locale,{weekday:'long',month:'short',day:'numeric'});
+ const yearTx=useMemo(()=>filterTransactions(ledger.transactions,{from:`${year}-01-01`,to:`${year}-12-31`}),[ledger.transactions,year]);
+ const {from,to}=monthBounds(selected);
+ const monthTx=yearTx.filter(item=>item.date>=from&&item.date<=to);
+ const dayTx=monthTx.filter(item=>item.date===selected);
+ const scheduled=tab==='Daily'||tab==='Calendar'
+  ?(ledger.settings.recurring||[]).filter(rule=>dueOccurrences(rule,selected,1000).dates.includes(selected))
+  :[];
+ function navigate(step:number,unit:'day'|'month'|'year'){
+  const next=new Date(day);
+  if(unit==='day')next.setDate(next.getDate()+step);
+  else {
+   next.setDate(1);
+   next.setMonth(next.getMonth()+step*(unit==='year'?12:1));
+   const lastDay=new Date(next.getFullYear(),next.getMonth()+1,0).getDate();
+   next.setDate(Math.min(day.getDate(),lastDay));
+  }
+  if(next.getFullYear()>=1900&&next.getFullYear()<=2200)setSelected(today(next));
+ }
+ function openPeriod(date:string,next:CalendarTab){setSelected(date);setTab(next);}
+ const showDetails=tab==='Daily'||tab==='Calendar';
+ return <Page>
+  <View accessibilityRole="tablist" style={{flexDirection:'row',borderBottomWidth:1,borderColor:C.line,marginBottom:12}}>
+   {calendarTabs.map(item=><Pressable key={item} accessibilityRole="tab" accessibilityState={{selected:tab===item}} accessibilityLabel={`Show ${item.toLowerCase()} view`} onPress={()=>setTab(item)} style={{flex:1,minHeight:46,justifyContent:'center',alignItems:'center',borderBottomWidth:3,borderColor:tab===item?C.teal:'transparent'}}>
+    <Text numberOfLines={1} adjustsFontSizeToFit style={{fontSize:13,fontWeight:tab===item?'800':'600',color:tab===item?C.teal:C.muted}}>{item}</Text>
+   </Pressable>)}
+  </View>
+  {tab==='Calendar'&&<View style={{marginHorizontal:-20,marginBottom:12}}>
+   <MonthGrid month={month} selected={selected} transactions={monthTx} currency={currency} weekStart={ledger.settings.weekStart??1} onNavigate={step=>navigate(step,'month')} onSelect={setSelected}/>
+   <Pressable accessibilityRole="button" onPress={()=>setSelected(today())} style={{alignSelf:'flex-end',padding:14}}><Text style={s.link}>Today</Text></Pressable>
+  </View>}
+  {tab==='Daily'&&<PeriodHeading label={dayLabel} unit="day" onNavigate={step=>navigate(step,'day')}/>}
+  {tab==='Monthly'&&<>
+   <PeriodHeading label={monthLabel} unit="month" onNavigate={step=>navigate(step,'month')}/>
+   <CalendarTotals totals={summary(monthTx)} currency={currency} showZero/>
+   <Section title="Days in this month"/>
+   {Array.from({length:Number(to.slice(-2))},(_,i)=>`${from.slice(0,-2)}${String(i+1).padStart(2,'0')}`).map(date=>{
+    const entries=monthTx.filter(item=>item.date===date);
+    return <Pressable key={date} accessibilityRole="button" onPress={()=>openPeriod(date,'Daily')} style={[s.row,{minHeight:50,paddingHorizontal:12,borderBottomWidth:1,borderColor:C.line}]}>
+     <Text style={s.text}>{new Date(date+'T12:00:00').toLocaleDateString(locale,{weekday:'short',day:'numeric',month:'short'})}</Text>
+     {entries.length>0&&<Text style={s.muted}>{formatMoney(summary(entries).net,currency)}</Text>}
+     <Icon name="next" size={16} color={C.muted}/>
+    </Pressable>;
+   })}
+  </>}
+  {tab==='Yearly'&&<>
+   <PeriodHeading label={String(year)} unit="year" onNavigate={step=>navigate(step,'year')}/>
+   <CalendarTotals totals={summary(yearTx)} currency={currency} showZero/>
+   <Section title="Monthly breakdown"/>
+   {Array.from({length:12},(_,index)=>{
+    const date=new Date(year,index,1);
+    const prefix=today(date).slice(0,7);
+    const entries=yearTx.filter(item=>item.date.startsWith(prefix));
+    return <Pressable key={prefix} accessibilityRole="button" onPress={()=>openPeriod(today(date),'Monthly')}>
+     <Card style={{padding:12}}>
+      <View style={[s.row,{marginBottom:8}]}><Text style={s.section}>{date.toLocaleDateString(locale,{month:'long'})}</Text><Icon name="next" size={16} color={C.muted}/></View>
+      <CalendarTotals totals={summary(entries)} currency={currency} showZero/>
+     </Card>
+    </Pressable>;
+   })}
+  </>}
+  {showDetails&&<>
+   {tab==='Calendar'&&<Section title={dayLabel}/>}
+   {dayTx.length>0&&<CalendarTotals totals={summary(dayTx)} currency={currency}/>}
+   {dayTx.length?<Card style={{paddingVertical:2,marginTop:10}}>{dayTx.map(item=><TransactionRow key={item.id} item={item}/>)}</Card>:<Empty icon="calendar" title="No activity on this day" body="Your daily transactions will appear here." action="Add transaction" onPress={add}/>}
+   {scheduled.length>0&&<Section title="Scheduled items"/>}
+   {scheduled.map(rule=><Card key={rule.id}><Text style={s.text}>{rule.name} · {formatMoney(rule.amount,currency)}</Text><Text style={[s.muted,{marginTop:6}]}>{rule.mode==='reminder'?'Reminder only':'Automatic on app open'}</Text></Card>)}
+   <Section title="Daily money journal"/>
+   <Field label="Your note for this day" value={note} onChangeText={setNote} multiline placeholder="A small win, a spending reminder, a plan…"/>
+   <Btn title="Save daily note" secondary onPress={()=>act(()=>Store.saveNote({id:journal?.id||selected,date:selected,body:note.trim()}))}/>
+  </>}
  </Page>;
 }
 export function Accounts(){const {ledger}=useApp();const [editing,setEditing]=useState<Account|undefined>();const [open,setOpen]=useState(false);return <Page><Btn title="Add account" icon="plus" onPress={()=>{setEditing(undefined);setOpen(true);}}/>{ledger.accounts.map(a=><Pressable key={a.id} onPress={()=>{setEditing(a);setOpen(true);}}><Card><View style={s.row}><View style={[s.iconBox,{backgroundColor:C.tealLight}]}><Icon name="wallet" color={C.teal}/></View><View style={{flex:1}}><Text style={s.section}>{a.name}</Text><Text style={[s.muted,{marginTop:5}]}>{a.type}{a.archived?' · Archived':''}</Text></View><Text style={s.amount}>{formatMoney(accountBalance(a,ledger.transactions),ledger.settings.currency)}</Text></View></Card></Pressable>)}<Sheet visible={open} title={editing?'Edit account':'New account'} onClose={()=>setOpen(false)}><AccountForm key={editing?.id||'new'} existing={editing} onClose={()=>setOpen(false)}/></Sheet></Page>;}
@@ -118,14 +203,30 @@ export function Budgets(){
 }
 export function Goals(){const {ledger}=useApp();const [editing,setEditing]=useState<Goal|undefined>();const [open,setOpen]=useState(false);return <Page><Btn title="Add a savings goal" icon="plus" onPress={()=>{setEditing(undefined);setOpen(true);}}/>{!ledger.goals.length&&<Empty icon="target" title="Dream it. Plan it." body="Track what you’ve allocated for an emergency fund, a trip, or something you love."/>}{ledger.goals.map(g=><Card key={g.id}><View style={s.row}><Text style={s.section}>{g.name}</Text>{g.saved>=g.target&&<Icon name="check" color={C.green}/>}</View><Text style={[s.muted,{marginTop:12}]}>{formatMoney(g.saved,ledger.settings.currency)} of {formatMoney(g.target,ledger.settings.currency)}</Text><Progress value={g.saved/g.target}/><Text style={[s.link,{marginTop:12}]}>{g.saved>=g.target?'Goal reached!':`${Math.round(g.saved/g.target*100)}% saved`}</Text><Btn secondary title="Edit goal" onPress={()=>{setEditing(g);setOpen(true);}}/><GoalAllocation goal={g}/></Card>)}<Sheet visible={open} title={editing?'Edit goal':'New savings goal'} onClose={()=>setOpen(false)}><GoalForm key={editing?.id||'new'} existing={editing} onClose={()=>setOpen(false)}/></Sheet></Page>;}
 export function BackupScreen(){return <Page><ExcelBackup/></Page>;}
-export function More(){const {ledger,page}=useApp();const rows=[['Guide','list','Learn Walletway step by step'],['Templates','list','Reusable entries for everyday spending'],['Recurring entries','clock','Bills, salary and scheduled reminders'],['Debts','transfer','Money lent, borrowed and repayments'],['Appearance','filter','Theme and primary color'],['Categories','basket','Add and edit expense and income categories'],['Accounts','wallet','Cash, bank, cards and transfers'],['Budgets','target','Plan your monthly spending'],['Savings goals','star','Make progress toward your goals'],['Backup & restore','cloud','Export and import Excel backups'],['Settings','filter','Profile, currency and privacy']];return <Page><Card style={{backgroundColor:C.tealLight}}><View style={s.row}><View style={[s.iconBox,{backgroundColor:C.teal}]}><Text style={{color:'white',fontWeight:'800',fontSize:18}}>{ledger.settings.name.slice(0,1).toUpperCase()}</Text></View><View style={{flex:1}}><Text style={s.section}>{ledger.settings.name}</Text><Text style={[s.muted,{marginTop:5}]}>Your personal money space</Text></View></View></Card>{rows.map(([title,icon,desc])=><Pressable key={title} onPress={()=>page(title)}><Card><View style={s.row}><Icon name={icon} color={C.teal}/><View style={{flex:1,marginLeft:8}}><Text style={[s.text,{fontWeight:'700'}]}>{title}</Text><Text style={[s.muted,{marginTop:6}]}>{desc}</Text></View><Icon name="next" size={18} color={C.muted}/></View></Card></Pressable>)}<Text style={[s.muted,{textAlign:'center',marginTop:16}]}>Walletway 0.8.3</Text></Page>;}
+export function More(){const {ledger,page}=useApp();const rows=[['Guide','list','Learn Walletway step by step'],['Templates','list','Reusable entries for everyday spending'],['Recurring entries','clock','Bills, salary and scheduled reminders'],['Debts','transfer','Money lent, borrowed and repayments'],['Appearance','filter','Theme and primary color'],['Categories','basket','Add and edit expense and income categories'],['Accounts','wallet','Cash, bank, cards and transfers'],['Budgets','target','Plan your monthly spending'],['Savings goals','star','Make progress toward your goals'],['Backup & restore','cloud','Export and import Excel backups'],['Settings','filter','Profile, currency and privacy']];return <Page><Card style={{backgroundColor:C.tealLight}}><View style={s.row}><View style={[s.iconBox,{backgroundColor:C.teal}]}><Text style={{color:'white',fontWeight:'800',fontSize:18}}>{ledger.settings.name.slice(0,1).toUpperCase()}</Text></View><View style={{flex:1}}><Text style={s.section}>{ledger.settings.name}</Text><Text style={[s.muted,{marginTop:5}]}>Your personal money space</Text></View></View></Card>{rows.map(([title,icon,desc])=><Pressable key={title} onPress={()=>page(title)}><Card><View style={s.row}><Icon name={icon} color={C.teal}/><View style={{flex:1,marginLeft:8}}><Text style={[s.text,{fontWeight:'700'}]}>{title}</Text><Text style={[s.muted,{marginTop:6}]}>{desc}</Text></View><Icon name="next" size={18} color={C.muted}/></View></Card></Pressable>)}<Text style={[s.muted,{textAlign:'center',marginTop:16}]}>Walletway 0.8.4</Text></Page>;}
 const homeCardLabels:Record<string,string>={month:'Monthly income & expenses',budget:'Budget overview',recent:'Recent transactions'};
 export function Settings(){const showDialog=useDialog();const {ledger,act,busy}=useApp();const [name,setName]=useState(ledger.settings.name);return <Page><Section title="Profile"/><Card>
  <Field label="Your name" value={name} onChangeText={setName} maxLength={60}/>
  <Text style={[s.muted,{marginBottom:12}]}>Active ledger · {ledger.settings.currency}</Text>
  <Btn title="Save name" disabled={busy||name.trim()===ledger.settings.name} onPress={()=>act(async()=>{if(!name.trim())throw new Error('Enter your name.');await Store.saveSettings({...ledger.settings,name:name.trim()});})}/>
  </Card><Section title="Home card order"/><Card>{homeCardOrder(ledger.settings.dashboardOrder).map((key,i,order)=><View key={key} style={[s.row,{marginBottom:8}]}><Text style={[s.text,{flex:1}]}>{homeCardLabels[key]}</Text><Pressable accessibilityRole="button" accessibilityLabel={'Move '+homeCardLabels[key]+' up'} accessibilityState={{disabled:busy||i===0}} disabled={busy||i===0} onPress={()=>{const next=[...order];[next[i-1],next[i]]=[next[i],next[i-1]];act(()=>Store.saveSettings({...ledger.settings,dashboardOrder:next}));}} style={{padding:14}}><Icon name="up" color={i===0?C.line:C.teal}/></Pressable><Pressable accessibilityRole="button" accessibilityLabel={'Move '+homeCardLabels[key]+' down'} accessibilityState={{disabled:busy||i===order.length-1}} disabled={busy||i===order.length-1} onPress={()=>{const next=[...order];[next[i+1],next[i]]=[next[i],next[i+1]];act(()=>Store.saveSettings({...ledger.settings,dashboardOrder:next}));}} style={{padding:14}}><Icon name="arrowDown" color={i===order.length-1?C.line:C.teal}/></Pressable></View>)}</Card><CurrencyLedgers/><ExcelBackup/><Preferences/><Section title="Your privacy"/><Card><Text style={[s.text,{lineHeight:25}]}>Financial records stay in the local SQLite database. Excel backups are saved to the location you choose and are not encrypted. Ads in this build are test ads and receive no financial records.</Text><View style={s.divider}/><Text style={[s.muted,{lineHeight:22}]}>Uninstalling or losing your phone can remove local data. Save an Excel backup for each ledger you want to keep. The local database itself is not encrypted in this build.</Text></Card><Btn title="Export all transactions as CSV" secondary icon="export" onPress={()=>showDialog('Export unencrypted CSV?','The exported file contains your financial data.',[{text:'Cancel',style:'cancel'},{text:'Export',onPress:()=>act(()=>Backup.exportCSV(ledger))}])}/></Page>;}
-export function Onboarding(){const {ledger,act,busy}=useApp();const [name,setName]=useState('');const [currency,setCurrency]=useState('INR');const [opening,setOpening]=useState('0');const [accountName,setAccountName]=useState('Cash');const [reminder,setReminder]=useState(false);return <Page><View style={{alignItems:'center',paddingTop:38,paddingBottom:28}}><View style={[s.iconBox,{width:86,height:86,borderRadius:28,backgroundColor:C.teal}]}><Icon name="wallet" size={44} color="white"/></View><Text style={[s.heading,{fontSize:34,marginTop:24}]}>Meet Walletway</Text><Text style={[s.muted,{fontSize:16,textAlign:'center',lineHeight:24,marginTop:12}]}>A little clarity for your everyday money.</Text></View><Card><Field label="What should we call you?" value={name} onChangeText={setName} placeholder="Your name (optional)" maxLength={60}/><Text style={s.label}>Choose your currency</Text><View style={{flexDirection:'row',flexWrap:'wrap'}}>{['USD','INR','EUR','GBP','AUD','CAD'].map(c=><Chip key={c} title={c} selected={c===currency} onPress={()=>setCurrency(c)}/>)}</View><Field label="First account name" value={accountName} onChangeText={setAccountName} maxLength={80}/><Field label="Opening balance (optional)" value={opening} onChangeText={setOpening} keyboardType="numbers-and-punctuation"/><View style={s.row}><Text style={[s.text,{flex:1}]}>Evening reminder around 8 PM</Text><Switch value={reminder} onValueChange={enabled=>{setReminder(enabled);}}/></View><Text style={[s.muted,{marginTop:12}]}>Backups are optional. You can export an Excel backup from More → Backup & restore.</Text></Card><View style={{marginVertical:14,gap:14}}>{[['shield','No account required.'],['chart','See your spending in charts and calendars.'],['cloud','Export Excel backups when you’re ready.']].map(([icon,text])=><View key={icon} style={[s.row,{justifyContent:'flex-start'}]}><Icon name={icon} color={C.teal}/><Text style={[s.text,{flex:1,fontSize:14}]}>{text}</Text></View>)}</View><Btn title="Let’s get started" disabled={busy} onPress={()=>act(async()=>{await Store.saveAccount({...ledger.accounts[0],name:accountName.trim()||'Cash',opening:signedMoneyToMinor(opening)});const permitted=reminder?await Local.requestNotifications():false;await Store.saveSettings({...ledger.settings,name:name.trim()||'Friend',currency,onboarding:true,locale:'en-IN',eveningReminder:permitted,reminderTime:'20:00'});})}/><Text style={[s.muted,{textAlign:'center',lineHeight:20}]}>A Cash account is ready for you. Add more accounts anytime.</Text></Page>;}
+export function Onboarding(){
+ const {ledger,act,busy}=useApp();
+ const [name,setName]=useState('');
+ const [currency,setCurrency]=useState<CurrencyCode>('INR');
+ return <Page>
+  <View style={{paddingTop:16,paddingBottom:24}}>
+   <Text accessibilityRole="header" style={[s.heading,{fontSize:30}]}>Meet Walletway</Text>
+   <Text style={[s.muted,{fontSize:16,lineHeight:24,marginTop:8}]}>Track income, expenses, and account balances.</Text>
+  </View>
+  <Card>
+   <Field label="What should we call you?" value={name} onChangeText={setName} placeholder="Your name (optional)" maxLength={60}/>
+   <CurrencyPicker value={currency} onChange={setCurrency} disabled={busy}/>
+  </Card>
+  <Btn title="Let’s get started" disabled={busy} onPress={()=>act(()=>Store.saveSettings({...ledger.settings,name:name.trim()||'Friend',currency,onboarding:true,locale:'en-IN',eveningReminder:false,reminderTime:'20:00'}))}/>
+  <Text style={[s.muted,{textAlign:'center',lineHeight:20}]}>You can manage accounts and reminders later from More.</Text>
+ </Page>;
+}
 
 export function Categories(){return <Page><CategoryList/></Page>;}
 

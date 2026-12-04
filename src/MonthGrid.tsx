@@ -1,10 +1,21 @@
 import React,{useMemo,useRef,useState} from 'react';
 import {View,Text,Pressable,Animated,PanResponder,AccessibilityInfo} from 'react-native';
 import {C,s,Icon} from './ui';
-import {summary,formatMoney,monthBounds,today} from './domain.cjs';
+import {summary,formatMoney,formatCalendarAmount,calendarDayAmounts,monthBounds,today} from './domain.cjs';
 import type {Transaction} from './models';
 type Props={month:Date;selected:string;transactions:Transaction[];currency:string;weekStart?:number;onNavigate:(step:number)=>void;onSelect:(date:string)=>void};
-function compact(amount:number){const value=amount/100;const abs=Math.abs(value);return abs>=1000000?`${(value/1000000).toFixed(1)}M`:abs>=1000?`${(value/1000).toFixed(1)}K`:value.toFixed(2);}
+function amountColor(label:string){return label==='Income'?C.teal:label==='Expenses'?C.red:C.ink;}
+
+export function CalendarTotals({totals,currency,showZero=false}:{totals:ReturnType<typeof summary>;currency:string;showZero?:boolean}){
+ const values=[['Income',totals.income],['Expenses',totals.spending],['Net',totals.net]] as const;
+ return <View style={{flexDirection:'row',paddingVertical:10,backgroundColor:C.surface,borderTopWidth:1,borderColor:C.line}}>
+  {values.map(([label,amount])=><View key={label} style={{flex:1,alignItems:'center',paddingHorizontal:4,minHeight:44}}>
+   <Text style={s.muted}>{label}</Text>
+   {(showZero||amount!==0)&&<Text numberOfLines={1} adjustsFontSizeToFit style={{color:amountColor(label),fontSize:14,fontWeight:'700',marginTop:4}}>{formatMoney(amount,currency)}</Text>}
+  </View>)}
+ </View>;
+}
+
 export function MonthGrid(props:Props){
  const offset=useRef(new Animated.Value(0)).current;const [width,setWidth]=useState(300);const state=useRef({props,width});state.current={props,width};const animating=useRef(false);const reducedMotion=useRef(false);React.useEffect(()=>{AccessibilityInfo.isReduceMotionEnabled().then(value=>{reducedMotion.current=value;});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',value=>{reducedMotion.current=value;});return()=>sub.remove();},[]);
  function navigate(step:number){if(animating.current)return;if(reducedMotion.current){offset.setValue(0);state.current.props.onNavigate(step);return;}animating.current=true;const w=state.current.width;Animated.timing(offset,{toValue:-step*w,duration:150,useNativeDriver:true}).start(({finished})=>{if(!finished){offset.setValue(0);animating.current=false;return;}state.current.props.onNavigate(step);offset.setValue(step*w);Animated.timing(offset,{toValue:0,duration:180,useNativeDriver:true}).start(()=>{animating.current=false;});});}
@@ -25,11 +36,6 @@ export function MonthGrid(props:Props){
   return days;
  },[from,to,transactions]);
  const totals=summary([...byDate.values()].flat());
- const amounts=(values:ReturnType<typeof summary>)=>[
-  {label:'Income',amount:values.income,color:C.teal},
-  {label:'Expenses',amount:values.spending,color:C.red},
-  {label:'Net',amount:values.net,color:C.ink},
- ];
  const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
  const currentDate=today();
  return <>
@@ -38,12 +44,7 @@ export function MonthGrid(props:Props){
    <Text style={s.section}>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
    <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={()=>navigate(1)} style={{padding:12}}><Icon name="next"/></Pressable>
   </View>
-  <View style={{flexDirection:'row',paddingVertical:10,backgroundColor:C.surface,borderTopWidth:1,borderColor:C.line}}>
-   {amounts(totals).map(({label,amount,color})=><View key={label} style={{flex:1,alignItems:'center',paddingHorizontal:4,minHeight:44}}>
-    <Text style={s.muted}>{label}</Text>
-    {amount!==0&&<Text numberOfLines={1} adjustsFontSizeToFit style={{color,fontSize:14,fontWeight:'700',marginTop:4}}>{formatMoney(amount,currency)}</Text>}
-   </View>)}
-  </View>
+  <CalendarTotals totals={totals} currency={currency}/>
   <View style={{overflow:'hidden',borderLeftWidth:1,borderTopWidth:1,borderColor:C.line}} onLayout={event=>setWidth(event.nativeEvent.layout.width)} {...responder.panHandlers}>
    <Animated.View style={{transform:[{translateX:offset}]}}>
     <View style={{flexDirection:'row',backgroundColor:C.surface}}>
@@ -59,13 +60,13 @@ export function MonthGrid(props:Props){
       if(day<1||day>count)return <View key={index} style={[cell,{backgroundColor:C.bg}]}/>;
       const date=from.slice(0,-2)+String(day).padStart(2,'0');
       const selected=props.selected===date;
-      const visible=amounts(summary(byDate.get(date)||[])).filter(item=>item.amount!==0);
-      const label=[date,...visible.map(({label,amount})=>label+' '+formatMoney(amount,currency))].join('. ');
+      const visible=calendarDayAmounts(summary(byDate.get(date)||[]));
+      const label=[date,...visible.map(([label,amount])=>label+' '+formatMoney(amount,currency))].join('. ');
       return <Pressable key={date} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected}} onPress={()=>props.onSelect(date)} style={[cell,{backgroundColor:selected?C.tealLight:C.surface}]}>
        <Text style={{color:selected||date===currentDate?C.teal:C.ink,fontWeight:'700',fontSize:12,paddingHorizontal:4,paddingTop:3}}>{day}</Text>
-       <View style={{paddingHorizontal:3,paddingTop:6,gap:4}}>
-        {visible.map(({label,amount,color})=><Text key={label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={{color,fontWeight:'600',fontSize:10,textAlign:'right'}}>{compact(amount)}</Text>)}
-       </View>
+       {visible.length>0&&<View style={{paddingHorizontal:1,paddingTop:6,gap:4}}>
+        {visible.map(([label,amount])=><Text key={label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3} style={{color:amountColor(label),fontWeight:'600',fontVariant:['tabular-nums'],fontSize:10,textAlign:'right'}}>{formatCalendarAmount(amount)}</Text>)}
+       </View>}
       </Pressable>;
      })}
     </View>
