@@ -10,3 +10,15 @@ test('debt transfers preserve income and spending while changing cash and liabil
 test('backup validation includes planning and attachment references and rejects malformed input',()=>{const account={id:'cash',name:'Cash',opening:0,archived:false};const transaction=tx('2026-10-01',100);const snap={format:'moneywise-backup',version:1,data:{accounts:[account],categories:d.CATEGORY_SEEDS,transactions:[transaction],budgets:[],notes:[],goals:[],settings:{currency:'INR',name:'Friend',theme:'system',templates:[],recurring:[],debts:[],weekStart:0}},attachments:{[transaction.id]:'aGVsbG8='}};a.equal(d.validateSnapshot(snap),snap);a.throws(()=>d.validateSnapshot({...snap,attachments:{missing:'aGVsbG8='}}));a.throws(()=>d.validateSnapshot({...snap,data:{...snap.data,settings:{...snap.data.settings,recurring:[{id:'bad',nextDate:'2026-02-30'}]}}}));});
 
 test('financial totals reject unsafe integer overflow instead of losing precision',()=>{a.throws(()=>d.summary([tx('2026-10-01',Number.MAX_SAFE_INTEGER),tx('2026-10-02',1)]));a.throws(()=>d.accountBalance({id:'cash',opening:Number.MAX_SAFE_INTEGER},[tx('2026-10-01',1,'income')]));});
+
+test('Home order omits the removed card and accepts both current and legacy backups',()=>{
+ const legacy=['recent','today','month','budget'];
+ const current=['recent','month','budget'];
+ a.deepEqual(p.homeCardOrder(),['month','budget','recent']);
+ a.deepEqual(p.homeCardOrder(legacy),current);
+ a.deepEqual(legacy,['recent','today','month','budget']);
+ a.doesNotThrow(()=>p.validatePlanning({dashboardOrder:legacy},[],[]));
+ a.doesNotThrow(()=>p.validatePlanning({dashboardOrder:current},[],[]));
+ a.throws(()=>p.validatePlanning({dashboardOrder:['month','today','recent']},[],[]),/Invalid dashboard order/);
+ a.throws(()=>p.validatePlanning({dashboardOrder:['month','month','budget','recent']},[],[]),/Invalid dashboard order/);
+});

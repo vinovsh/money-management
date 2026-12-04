@@ -13,6 +13,13 @@ function eligible(b,txs,range){return filterTransactions(txs,{...range,categoryI
 function budgetUsage(b,txs,date=today(),weekStart=1){const range=budgetRange(b,date,weekStart);const spent=summary(eligible(b,txs,range)).spending;let carry=0;
  if(b.rollover&&b.startDate&&b.period!=='custom'&&b.startDate<range.from){const first=budgetRange(b,b.startDate,weekStart);const periods=b.period==='weekly'?dayCount(first.from,addDays(range.from,-1))/7:(Number(range.from.slice(0,4))-Number(first.from.slice(0,4)))*12+Number(range.from.slice(5,7))-Number(first.from.slice(5,7));carry=periods*b.amount-summary(eligible(b,txs,{from:first.from,to:addDays(range.from,-1)})).spending;}
  const limit=safeAdd(b.amount,carry);return {...range,spent,limit,remaining:limit-spent,ratio:limit>0?spent/limit:spent>0?1:0};}
+const HOME_CARDS=['month','budget','recent'];
+function homeCardOrder(order){return order?order.filter(card=>card!=='today'):[...HOME_CARDS];}
+function validHomeCardOrder(order){
+ if(!Array.isArray(order)||new Set(order).size!==order.length)return false;
+ const visible=homeCardOrder(order);
+ return visible.length===HOME_CARDS.length&&HOME_CARDS.every(card=>visible.includes(card));
+}
 function validatePlanning(settings,accounts,categories){
  for(const key of ['templates','recurring','debts','goalContributions']){if(settings[key]!==undefined&&(!Array.isArray(settings[key])||settings[key].length>10000))throw new Error('Invalid planning records.');const ids=new Set();for(const item of settings[key]||[]){if(!item||typeof item.id!=='string'||!item.id||ids.has(item.id))throw new Error('Invalid planning IDs.');ids.add(item.id);}}
  for(const t of [...settings.templates||[],...settings.recurring||[]]){require('./domain.cjs').validateTransaction({...t,date:t.nextDate||today()},accounts,categories);if(typeof t.name!=='string'||!t.name.trim()||t.name.length>80)throw new Error('Invalid template name.');}
@@ -21,8 +28,8 @@ function validatePlanning(settings,accounts,categories){
  for(const c of settings.goalContributions||[]){if(!Number.isSafeInteger(c.amount)||c.amount===0||!validDate(c.date))throw new Error('Invalid goal contribution.');}
  for(const key of ['hideBalances','eveningReminder','budgetAlerts','appLock','adsEnabled'])if(settings[key]!==undefined&&typeof settings[key]!=='boolean')throw new Error('Invalid preference.');
  if(settings.locale!==undefined&&!['en-IN','en-US','en-GB'].includes(settings.locale))throw new Error('Invalid locale.');
- if(settings.dashboardOrder!==undefined&&(!Array.isArray(settings.dashboardOrder)||settings.dashboardOrder.length!==4||new Set(settings.dashboardOrder).size!==4||settings.dashboardOrder.some(k=>!['month','today','budget','recent'].includes(k))))throw new Error('Invalid dashboard order.');
+ if(settings.dashboardOrder!==undefined&&!validHomeCardOrder(settings.dashboardOrder))throw new Error('Invalid dashboard order.');
  if(settings.weekStart!==undefined&&![0,1,6].includes(settings.weekStart))throw new Error('Invalid week start.');
  if(settings.reminderTime!==undefined&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.reminderTime))throw new Error('Invalid reminder time.');
 }
-module.exports={addDays,nextOccurrence,dueOccurrences,previousRange,budgetRange,budgetUsage,validatePlanning};
+module.exports={homeCardOrder,addDays,nextOccurrence,dueOccurrences,previousRange,budgetRange,budgetUsage,validatePlanning};

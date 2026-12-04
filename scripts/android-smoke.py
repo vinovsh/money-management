@@ -107,6 +107,8 @@ tap(scroll_to('Save expense'))
 time.sleep(3)
 if not any(n.attrib.get('text') == 'Walletway' for n in nodes()):
     raise RuntimeError('Saving a transaction did not return to Home.')
+if any(n.attrib.get('text') == 'Today’s spending' for n in nodes()):
+    raise RuntimeError('The retired spending card is still visible on Home.')
 logs = adb('logcat', '-d')
 Path('dist/launch-smoke.log').write_text(logs)
 if 'FATAL EXCEPTION' in logs or 'com.facebook.react.common.JavascriptException' in logs:
@@ -121,14 +123,14 @@ tap(scroll_to('Guide'))
 if not any(n.attrib.get('text') == 'Your Walletway guide' for n in nodes()):
     raise RuntimeError('Guide did not open from More.')
 tap(scroll_to('Back up and recover'))
-scroll_to('Walletway 0.8.3 · Guide')
+scroll_to('The Transactions sheet is for reading. Keep the Walletway Backup sheet unchanged so the workbook remains usable for restore. The workbook contains financial data and has no password protection.')
 with Path('dist/guide-smoke.png').open('wb') as image:
     subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=image, check=True, timeout=30)
 logs = adb('logcat', '-d')
 Path('dist/launch-smoke.log').write_text(logs)
 if 'FATAL EXCEPTION' in logs or 'com.facebook.react.common.JavascriptException' in logs:
     raise RuntimeError('The emulator reported a guide-flow crash.')
-print('Offline guide navigation passed.')
+print('Guide navigation and expanded Excel recovery steps passed.')
 
 # Both entry points expose the Excel file actions.
 adb('shell', 'input', 'keyevent', '4')

@@ -1,7 +1,7 @@
 import React,{useState,useEffect} from 'react';
 import {View,Text,Pressable,TextInput,StyleSheet,ScrollView,Modal,KeyboardAvoidingView,Platform,Keyboard,Image} from 'react-native';
 import Svg,{Path,Circle,Rect,Line} from 'react-native-svg';
-export const C={bg:'#F5F7F8',surface:'#FFFFFF',ink:'#18243A',muted:'#59677B',line:'#E8EDF0',teal:'#315ACB',tealLight:'#EDF2FF',red:'#B83E2A',green:'#167451',greenLight:'#EBF8F0',purple:'#9685D5',amber:'#E8B342'};
+export const C={bg:'#F5F7F8',surface:'#FFFFFF',ink:'#18243A',muted:'#59677B',line:'#E8EDF0',teal:'#315ACB',tealLight:'#EDF2FF',red:'#B83E2A',redLight:'#FFF0ED',green:'#167451',greenLight:'#EBF8F0',purple:'#9685D5',amber:'#E8B342'};
 export const EXTRA_ICONS=['plane','train','bike','fuel','phone','wifi','school','book','music','game','pet','baby','doctor','fitness','restaurant','grocery','rent','electric','water','insurance','tax','investment','salary','subscription'];
 const paths:Record<string,string>={
  edit:'M4 16v4h4L21 7l-4-4L4 16zM14 6l4 4',
@@ -53,11 +53,11 @@ const paths:Record<string,string>={
 };
 export function Icon({name,size=22,color=C.ink}:{name:string;size?:number;color?:string}){return <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden><Path d={paths[name]||paths.dots} fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"/></Svg>;}
 export function Card({children,style}:{children:React.ReactNode;style?:any}){return <View style={[s.card,style]}>{children}</View>;}
-export function Btn({title,onPress,secondary=false,danger=false,disabled=false,icon}:{title:string;onPress:()=>void;secondary?:boolean;danger?:boolean;disabled?:boolean;icon?:string}){return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[s.button,secondary&&s.secondary,danger&&{backgroundColor:'#FFF0ED'},(disabled||pressed)&&{opacity:.55}]}>{icon&&<Icon name={icon} color={secondary?C.teal:danger?C.red:'white'}/>}<Text style={[s.buttonText,secondary&&{color:C.teal},danger&&{color:C.red}]}>{title}</Text></Pressable>;}
+export function Btn({title,onPress,secondary=false,danger=false,disabled=false,icon}:{title:string;onPress:()=>void;secondary?:boolean;danger?:boolean;disabled?:boolean;icon?:string}){return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[s.button,secondary&&s.secondary,danger&&{backgroundColor:C.redLight},(disabled||pressed)&&{opacity:.55}]}>{icon&&<Icon name={icon} color={secondary?C.teal:danger?C.red:'white'}/>}<Text style={[s.buttonText,secondary&&{color:C.teal},danger&&{color:C.red}]}>{title}</Text></Pressable>;}
 export function Chip({title,selected,onPress}:{title:string;selected?:boolean;onPress:()=>void}){return <Pressable accessibilityRole="button" accessibilityState={{selected:!!selected}} onPress={onPress} style={[s.chip,selected&&{backgroundColor:C.teal,borderColor:C.teal}]}><Text style={[s.chipText,selected&&{color:'white'}]}>{title}</Text></Pressable>;}
 export function Field({label,value,onChangeText,placeholder,keyboardType='default',multiline=false,secureTextEntry=false,maxLength=2000}:{label:string;value:string;onChangeText:(v:string)=>void;placeholder?:string;keyboardType?:any;multiline?:boolean;secureTextEntry?:boolean;maxLength?:number}){return <View style={{marginBottom:14}}><Text style={s.label}>{label}</Text><TextInput accessibilityLabel={label} style={[s.input,multiline&&{minHeight:92,textAlignVertical:'top'}]} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={C.muted} keyboardType={keyboardType} multiline={multiline} secureTextEntry={secureTextEntry} maxLength={maxLength} autoCapitalize={secureTextEntry?'none':'sentences'}/></View>;}
 export function Section({title,action,onPress}:{title:string;action?:string;onPress?:()=>void}){return <View style={[s.row,{marginTop:22,marginBottom:12}]}><Text style={s.section}>{title}</Text>{action&&<Pressable accessibilityRole="button" onPress={onPress} hitSlop={12}><Text style={s.link}>{action}</Text></Pressable>}</View>;}
-export function Header({title,subtitle,onBack,right}:{title:string;subtitle?:string;onBack?:()=>void;right?:React.ReactNode}){return <View style={[s.row,{paddingHorizontal:20,paddingTop:14,paddingBottom:16}]}>{onBack&&<Pressable onPress={onBack} accessibilityLabel="Back" hitSlop={14}><Icon name="back"/></Pressable>}<View style={{flex:1,marginLeft:onBack?12:0}}><View style={{flexDirection:'row',alignItems:'center',gap:10}}>{(title==='Walletway'||title==='Welcome')&&<Image source={require('../assets/moneywise-logo.png')} style={{width:38,height:38,borderRadius:10}}/>}<Text style={s.heading}>{title}</Text></View>{subtitle&&<Text style={[s.muted,{marginTop:5}]}>{subtitle}</Text>}</View>{right}</View>;}
+export function Header({title,subtitle,onBack,right}:{title:string;subtitle?:string;onBack?:()=>void;right?:React.ReactNode}){return <View style={[s.row,{paddingHorizontal:20,paddingTop:14,paddingBottom:16}]}>{onBack&&<Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" style={{width:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Icon name="back"/></Pressable>}<View style={{flex:1,marginLeft:onBack?12:0}}><View style={{flexDirection:'row',alignItems:'center',gap:10}}>{(title==='Walletway'||title==='Welcome')&&<Image source={require('../assets/moneywise-logo.png')} style={{width:38,height:38,borderRadius:10}}/>}<Text accessibilityRole="header" style={[s.heading,{flexShrink:1}]}>{title}</Text></View>{subtitle&&<Text style={[s.muted,{marginTop:5}]}>{subtitle}</Text>}</View>{right}</View>;}
 export function Empty({icon='wallet',title,body,action,onPress}:{icon?:string;title:string;body:string;action?:string;onPress?:()=>void}){return <Card style={{alignItems:'center',paddingVertical:30}}><View style={[s.iconBox,{backgroundColor:C.tealLight,width:60,height:60,marginBottom:14}]}><Icon name={icon} size={30} color={C.teal}/></View><Text style={[s.section,{textAlign:'center'}]}>{title}</Text><Text style={[s.muted,{textAlign:'center',lineHeight:22,marginTop:8,marginBottom:action?18:0}]}>{body}</Text>{action&&onPress&&<Btn title={action} onPress={onPress}/>}</Card>;}
 export function Sheet({visible,title,onClose,children,scrollEnabled=true}:{visible:boolean;title:string;onClose:()=>void;children:React.ReactNode;scrollEnabled?:boolean}){
  const [presented,setPresented]=useState(false);
@@ -73,11 +73,11 @@ function createStyles(){return StyleSheet.create({
  heading:{fontSize:25,fontWeight:'800',color:C.ink,letterSpacing:-.6},section:{fontSize:17,fontWeight:'700',color:C.ink},
  text:{fontSize:15,color:C.ink},muted:{fontSize:13,color:C.muted},link:{fontSize:13,fontWeight:'700',color:C.teal},
  button:{backgroundColor:C.teal,borderRadius:14,minHeight:52,paddingHorizontal:18,paddingVertical:14,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:10,marginBottom:10},
- buttonText:{color:'white',fontWeight:'700',fontSize:15},secondary:{backgroundColor:C.surface,borderWidth:1,borderColor:'#A8D3D4'},
+ buttonText:{flexShrink:1,textAlign:'center',color:'white',fontWeight:'700',fontSize:15},secondary:{backgroundColor:C.surface,borderWidth:1,borderColor:C.line},
  label:{fontSize:13,fontWeight:'600',color:C.muted,marginBottom:8},input:{borderWidth:1,borderColor:C.line,backgroundColor:C.surface,borderRadius:14,padding:14,fontSize:16,color:C.ink,minHeight:50},
  chip:{paddingHorizontal:15,paddingVertical:11,borderRadius:12,borderWidth:1,borderColor:C.line,backgroundColor:C.surface,marginRight:8,marginBottom:8,minHeight:48,justifyContent:'center'},chipText:{fontSize:13,fontWeight:'600',color:C.muted},
  iconBox:{width:42,height:42,borderRadius:14,alignItems:'center',justifyContent:'center'},
- progress:{height:8,borderRadius:8,backgroundColor:'#E9F0F2',overflow:'hidden',marginTop:12},
+ progress:{height:8,borderRadius:8,backgroundColor:C.line,overflow:'hidden',marginTop:12},
  divider:{height:1,backgroundColor:C.line,marginVertical:12},
  amount:{fontSize:19,fontWeight:'800',color:C.ink},
 });}
@@ -88,6 +88,6 @@ let themeKey='';
 export function applyTheme(mode:string='light',primary:string=PRIMARY_COLORS[0]){
  const dark=mode==='dark';const accent=PRIMARY_COLORS.includes(primary)?primary:PRIMARY_COLORS[0];
  const key=mode+accent;if(key===themeKey)return;themeKey=key;
- Object.assign(C,light,dark?{bg:'#101820',surface:'#1C2834',ink:'#F0F4F8',muted:'#AEBCCD',line:'#364554',red:'#FF9B89',green:'#6DDBAB',greenLight:'#153A30'}:{}, {teal:accent,tealLight:dark?accent+'40':accent+'18'});
+ Object.assign(C,light,dark?{bg:'#101820',surface:'#1C2834',ink:'#F0F4F8',muted:'#AEBCCD',line:'#364554',red:'#FF9B89',redLight:'#522B28',green:'#6DDBAB',greenLight:'#153A30'}:{}, {teal:accent,tealLight:dark?accent+'40':accent+'18'});
  s=createStyles();
 }
