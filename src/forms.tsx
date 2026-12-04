@@ -18,7 +18,8 @@ export function TransactionForm({existing,initialTemplate,onClose,onDrag}:{exist
  const [chosenCategory,setCategory]=useState(existing?.categoryId||initialTemplate?.categoryId||'');
  const categoryType=type==='income'?'income':'expense';
  const availableCategories=ledger.categories.filter(item=>item.type===categoryType);
- const category=availableCategories.some(item=>item.id===chosenCategory)?chosenCategory:availableCategories[0]?.id||'';const [account,setAccount]=useState(existing?.accountId||initialTemplate?.accountId||ledger.accounts.find(a=>a.id===ledger.settings.lastAccountId&&!a.archived&&a.type!=='Debt')?.id||ledger.accounts.find(a=>!a.archived&&a.type!=='Debt')?.id||'cash');
+ const preferredCategory=chosenCategory||(categoryType==='income'?'salary':'food');
+ const category=availableCategories.find(item=>item.id===preferredCategory)?.id||availableCategories[0]?.id||'';const [account,setAccount]=useState(existing?.accountId||initialTemplate?.accountId||ledger.accounts.find(a=>a.id===ledger.settings.lastAccountId&&!a.archived&&a.type!=='Debt')?.id||ledger.accounts.find(a=>!a.archived&&a.type!=='Debt')?.id||'cash');
  const [destination,setDestination]=useState(existing?.destinationId||initialTemplate?.destinationId||ledger.accounts.find(a=>!a.archived&&a.id!==account)?.id||'');
  const [managingCategories,setManagingCategories]=useState(false);
  const [categoryEditor,setCategoryEditor]=useState<'new'|'edit'|null>(null);

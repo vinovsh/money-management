@@ -108,7 +108,7 @@ export async function switchLedger(currency:string){if(!['USD','INR','EUR','GBP'
 
 export function categoryInUse(categoryId:string,ledger:Ledger){
  const transactions=ledger.transactions.filter(item=>item.categoryId===categoryId);
- const linkedExpenses=new Set(ledger.transactions.flatMap(item=>item.refundOfId?[item.refundOfId]:[]));
+ const linkedExpenses=new Set(ledger.transactions.flatMap(item=>!item.deletedAt&&item.refundOfId?[item.refundOfId]:[]));
  return transactions.some(item=>!item.deletedAt||linkedExpenses.has(item.id))||
   ledger.budgets.some(item=>item.categoryId===categoryId)||
   (ledger.settings.templates||[]).some(item=>item.categoryId===categoryId)||
@@ -120,14 +120,19 @@ export async function deleteCategory(categoryId:string){
  if(categoryInUse(categoryId,ledger))throw new Error('This category is in use. Reassign or remove the records that use it before deleting it.');
  // Unlinked soft-deleted records would otherwise retain a dangling category in backups.
  const deleted=ledger.transactions.filter(item=>item.categoryId===categoryId&&item.deletedAt);
+ const removedIds=new Set(deleted.map(item=>item.id));
+ const detachedRefunds=ledger.transactions.filter(item=>item.deletedAt&&item.refundOfId&&removedIds.has(item.refundOfId)&&!removedIds.has(item.id));
  await atomic([
+  ...detachedRefunds.map(item=>{
+   const {refundOfId,...payload}=item;
+   return {sql:'UPDATE transactions SET payload=? WHERE id=? AND payload=?',args:[JSON.stringify(payload),item.id,JSON.stringify(item)]};
+  }),
   ...deleted.flatMap(item=>[
    {sql:'DELETE FROM transaction_index WHERE id=? AND EXISTS (SELECT 1 FROM transactions WHERE id=? AND payload=?)',args:[item.id,item.id,JSON.stringify(item)]},
    {sql:'DELETE FROM transactions WHERE id=? AND payload=?',args:[item.id,JSON.stringify(item)]},
   ]),
   {sql:'DELETE FROM categories WHERE id=?',args:[categoryId]},
  ]);
- const removedIds=new Set(deleted.map(item=>item.id));
  const retainedReceipts=new Set(ledger.transactions.filter(item=>!removedIds.has(item.id)).map(item=>item.receipt));
  await Promise.all(deleted.map(async item=>{
   if(item.receipt&&!retainedReceipts.has(item.receipt))await RNFS.unlink(item.receipt).catch(()=>{});

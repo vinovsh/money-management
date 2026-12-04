@@ -54,11 +54,17 @@ test('category deletion protects transaction, budget, template and recurrence re
   for(const state of references)a.equal(f.store.categoryInUse(category.id,state),true);
   await f.store.saveTransaction(expense,ledger);
   await a.rejects(f.store.deleteCategory(category.id),/in use/);
+  const otherCategory=ledger.categories.find(item=>item.type==='expense'&&item.id!==category.id);
+  const refund=tx('refund',{type:'refund',categoryId:otherCategory.id,refundOfId:expense.id});
+  await f.store.saveTransaction(refund,await f.store.loadLedger());
   await f.store.deleteTransaction(expense);
+  await a.rejects(f.store.deleteCategory(category.id),/in use/);
+  await f.store.deleteTransaction(refund);
   await f.store.deleteCategory(category.id);
   const restored=await f.store.snapshot();
   a.ok(!restored.data.categories.some(item=>item.id===category.id));
   a.ok(!restored.data.transactions.some(item=>item.id===expense.id));
+  a.equal(restored.data.transactions.find(item=>item.id===refund.id).refundOfId,undefined);
   await f.store.restore(restored);
  }finally{f.cleanup();}
 });
