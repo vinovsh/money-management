@@ -2,6 +2,8 @@
 import subprocess
 import time
 import os
+import re
+import xml.etree.ElementTree as ET
 import sys
 from pathlib import Path
 
@@ -33,10 +35,17 @@ for attempt in range(20):
     try:
         adb('shell', 'uiautomator', 'dump', '/sdcard/walletway.xml')
         xml = adb('shell', 'cat', '/sdcard/walletway.xml')
+        # Android shows a one-time system tip when immersive navigation is first used.
+        immersive_ok = next((node for node in ET.fromstring(xml).iter('node')
+                             if node.get('resource-id') == 'android:id/ok'), None)
+        if 'android:id/immersive_cling_title' in xml and immersive_ok is not None:
+            x1, y1, x2, y2 = map(int, re.findall(r'\d+', immersive_ok.attrib['bounds']))
+            adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+            continue
         if 'Meet Walletway' in xml:
             Path('dist/launch-smoke.xml').write_text(xml)
             break
-    except subprocess.CalledProcessError:
+    except (subprocess.CalledProcessError, ET.ParseError):
         pass
 else:
     logs = adb('logcat', '-d')
@@ -56,9 +65,6 @@ with Path('dist/launch-smoke.png').open('wb') as image:
 print('Android fresh-install onboarding smoke check passed.')
 
 # Verify the reported initial modal scroll before changing any transaction field.
-import xml.etree.ElementTree as ET
-import re
-
 def nodes():
     adb('shell', 'uiautomator', 'dump', '/sdcard/walletway.xml')
     return list(ET.fromstring(adb('shell', 'cat', '/sdcard/walletway.xml')).iter('node'))
