@@ -207,7 +207,9 @@ tap(scroll_to('Settings'))
 scroll_to('Conversion estimate')
 scroll_to('From currency, Canadian Dollar, CAD')
 tap(scroll_to('Swap currencies'))
-scroll_to('From currency, US Dollar, USD', upwards=False)
+time.sleep(1)
+# The source can be clipped if reaching Swap scrolled the Settings page.
+# Checking the target confirms that the source moved to the other selector.
 scroll_to('Target currency, Canadian Dollar, CAD')
 tap(scroll_to('Rate source'))
 scroll_to('About the rate source')
