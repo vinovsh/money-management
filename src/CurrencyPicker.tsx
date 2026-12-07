@@ -16,8 +16,8 @@ function CurrencyRow({option}:{option:CurrencyOption}){
  </>;
 }
 
-type Props={value:string;onChange:(code:string)=>void;disabled?:boolean;label?:string;exclude?:string};
-export function CurrencyPicker({value,onChange,disabled=false,label='Choose your currency',exclude}:Props){
+type Props={value:string;onChange:(code:string)=>void;disabled?:boolean;label?:string;exclude?:string;compact?:boolean};
+export function CurrencyPicker({value,onChange,disabled=false,label='Choose your currency',exclude,compact=false}:Props){
  const [open,setOpen]=useState(false);
  const [query,setQuery]=useState('');
  const selected=currencies.find(option=>option.code===value);
@@ -28,10 +28,16 @@ export function CurrencyPicker({value,onChange,disabled=false,label='Choose your
  ].some(value=>normalize(value).includes(search)))).sort((a,b)=>localizedName('currency',a.code,a.name).localeCompare(localizedName('currency',b.code,b.name),dateLocale('en'))||a.code.localeCompare(b.code));
  const row={minHeight:66,padding:14,borderWidth:1,borderRadius:14,borderColor:C.line};
  return <>
-  <Text style={s.label}>{t(label)}</Text>
-  <Pressable accessibilityRole="combobox" accessibilityLabel={selected?`${t(label)}, ${localizedName('currency',selected.code,selected.name)}, ${selected.code}`:t(label)} accessibilityState={{expanded:open,disabled}} disabled={disabled} onPress={()=>{Keyboard.dismiss();setQuery('');setOpen(true);}} style={[s.row,row,{backgroundColor:C.surface}]}>
-   {selected?<CurrencyRow option={selected}/>:<Text style={s.text}>{t('Select a currency')}</Text>}
-   <View style={{transform:[{rotate:direction()==='rtl'?'-90deg':'90deg'}]}}><Icon name="next" color={C.muted}/></View>
+  {!compact&&<Text style={s.label}>{t(label)}</Text>}
+  <Pressable accessibilityRole="combobox" accessibilityLabel={selected?`${t(label)}, ${localizedName('currency',selected.code,selected.name)}, ${selected.code}`:t(label)} accessibilityState={{expanded:open,disabled}} disabled={disabled} onPress={()=>{Keyboard.dismiss();setQuery('');setOpen(true);}} style={[s.row,row,{backgroundColor:C.surface},compact&&{minHeight:52,paddingHorizontal:8,paddingVertical:6,gap:5}]}>
+   {selected&&compact?<>
+    <Text importantForAccessibility="no" style={{fontSize:19}}>{selected.flag}</Text>
+    <View style={{flex:1,minWidth:0}}>
+     <Text style={[s.text,{fontWeight:'800'}]}>{selected.code}</Text>
+     <Text numberOfLines={1} style={[s.muted,{fontSize:11}]}>{localizedName('currency',selected.code,selected.name)}</Text>
+    </View>
+   </>:selected?<CurrencyRow option={selected}/>:<Text style={s.text}>{t('Select a currency')}</Text>}
+   <View style={{transform:[{rotate:direction()==='rtl'?'-90deg':'90deg'}]}}><Icon name="next" size={compact?14:22} color={C.muted}/></View>
   </Pressable>
   <Sheet virtualized visible={open} title={t(label)} onClose={()=>setOpen(false)}>
    <Field label={t('Search currencies')} value={query} onChangeText={setQuery} placeholder={t('Country, currency name, code or symbol')}/>

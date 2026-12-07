@@ -6550,5 +6550,41 @@
   "更多类别颜色",
   "மேலும் பிரிவு நிறங்கள்",
   "श्रेणी के लिए और रंग"
+ ],
+ "You enter": [
+  "Introduces",
+  "Vous saisissez",
+  "Você digita",
+  "Eingabebetrag",
+  "المبلغ المُدخل",
+  "Jumlah yang dimasukkan",
+  "入力金額",
+  "输入金额",
+  "நீங்கள் உள்ளிடுவது",
+  "आपकी दर्ज राशि"
+ ],
+ "Converted amount": [
+  "Importe convertido",
+  "Montant converti",
+  "Valor convertido",
+  "Umgerechneter Betrag",
+  "المبلغ بعد التحويل",
+  "Jumlah hasil konversi",
+  "換算後の金額",
+  "换算金额",
+  "மாற்றிய தொகை",
+  "बदली गई राशि"
+ ],
+ "Rate source": [
+  "Fuente del tipo de cambio",
+  "Source du taux",
+  "Fonte da taxa",
+  "Kursquelle",
+  "مصدر سعر الصرف",
+  "Sumber kurs",
+  "レートの出典",
+  "汇率来源",
+  "விகிதத்தின் ஆதாரம்",
+  "दर का स्रोत"
  ]
 }

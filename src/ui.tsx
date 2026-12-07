@@ -2,9 +2,13 @@ import {direction,t} from './i18n';
 import React,{useState,useEffect} from 'react';
 import {View,Text,Pressable,TextInput,StyleSheet,ScrollView,Modal,KeyboardAvoidingView,Platform,Keyboard,Image} from 'react-native';
 import Svg,{Path,Circle,Rect,Line} from 'react-native-svg';
-export const C={bg:'#F5F7F8',surface:'#FFFFFF',ink:'#18243A',muted:'#59677B',line:'#E8EDF0',teal:'#315ACB',tealLight:'#EDF2FF',red:'#B83E2A',redLight:'#FFF0ED',green:'#167451',greenLight:'#EBF8F0',purple:'#9685D5',amber:'#E8B342'};
+export const C={bg:'#F5F7F8',surface:'#FFFFFF',ink:'#18243A',muted:'#59677B',line:'#E8EDF0',teal:'#315ACB',accentText:'#315ACB',tealLight:'#EDF2FF',red:'#B83E2A',redLight:'#FFF0ED',green:'#167451',greenLight:'#EBF8F0',purple:'#9685D5',amber:'#E8B342'};
 export const EXTRA_ICONS=['plane','train','bike','fuel','phone','wifi','school','book','music','game','pet','baby','doctor','fitness','restaurant','grocery','rent','electric','water','insurance','tax','investment','salary','subscription','bus','taxi','hotel','luggage','tools','shirt','shoe','scissors','camera','computer','movie','medicine','pill','flower','leaf','pizza','bread','cake','donation','bank','coins','trophy','parcel','umbrella']
 const paths:Record<string,string>={
+ swapVertical:'M8 20V4M4 8l4-4 4 4M16 4v16m-4-4 4 4 4-4',
+ refresh:'M20 10a8 8 0 0 0-13-4L4 9m0-5v5h5m-5 5a8 8 0 0 0 13 4l3-3m0 5v-5h-5',
+ bookmark:'M6 3h12v18l-6-4-6 4z',
+ external:'M13 4h7v7m0-7-9 9m8 0v7H4V5h7',
  bus:'M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v12H4zM4 11h16M7 15h1M16 15h1M6 18v3M18 18v3',
  taxi:'M4 11l3-6h10l3 6v7H4zM4 11h16M8 14h1M15 14h1M6 18v3M18 18v3M10 5V2h4v3',
  hotel:'M3 20V5M3 15h18v5M3 17h18M6 15V9h4v6M10 11h7a4 4 0 0 1 4 4',
@@ -113,6 +117,6 @@ let themeKey='';
 export function applyTheme(mode:string='light',primary:string=PRIMARY_COLORS[0]){
  const dark=mode==='dark';const accent=PRIMARY_COLORS.includes(primary)?primary:PRIMARY_COLORS[0];
  const key=mode+accent;if(key===themeKey)return;themeKey=key;
- Object.assign(C,light,dark?{bg:'#101820',surface:'#1C2834',ink:'#F0F4F8',muted:'#AEBCCD',line:'#364554',red:'#FF9B89',redLight:'#522B28',green:'#6DDBAB',greenLight:'#153A30'}:{}, {teal:accent,tealLight:dark?accent+'40':accent+'18'});
+ Object.assign(C,light,dark?{bg:'#101820',surface:'#1C2834',ink:'#F0F4F8',muted:'#AEBCCD',line:'#364554',red:'#FF9B89',redLight:'#522B28',green:'#6DDBAB',greenLight:'#153A30'}:{}, {teal:accent,accentText:dark?'#76C9FF':accent,tealLight:dark?accent+'40':accent+'18'});
  s=createStyles();
 }
