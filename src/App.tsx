@@ -10,7 +10,7 @@ import {AppContext} from './context';
 import type {ExcelDraft} from './context';
 import {C,s,applyTheme,Header,Icon,Sheet,Btn} from './ui';
 import {TransactionForm} from './forms';
-import {Home,Transactions,Statistics,Calendar,More,Accounts,Budgets,Goals,BackupScreen,Settings,Categories,Appearance,Onboarding} from './screens';
+import {Home,Transactions,Statistics,Calendar,More,TopSpending,Accounts,Budgets,Goals,BackupScreen,Settings,Categories,Appearance,Onboarding} from './screens';
 import * as Store from './store';
 import type {Ledger,Transaction} from './models';
 const tabs=[['Home','home'],['Transactions','list'],['Calendar','calendar'],['Statistics','chart'],['More','dots']];
@@ -43,7 +43,7 @@ function WalletwayApp(){const showDialog=useDialog();
  if(!ledger)return <SafeAreaView style={[base,{alignItems:'center',justifyContent:'center'}]}><ActivityIndicator color={C.teal} size="large"/><Text style={[s.muted,{marginTop:18}]}>{t("Opening your money space…")}</Text></SafeAreaView>;
  if(locked)return <SafeAreaView style={[base,{justifyContent:'center',padding:28}]}><Text style={s.heading}>{t("Walletway is locked")}</Text><Text style={[s.muted,{marginVertical:18}]}>{t("Unlock with your phone’s screen lock.")}</Text><Btn title={t("Unlock Walletway")} onPress={async()=>{try{if(await Local.authenticate())setLocked(false);}catch(e){showDialog(t("Unlock unavailable"),e instanceof Error?t(e.message):'Try again.');}}}/></SafeAreaView>;
  const current=subpage||tab;
- const screen=({'Guide':Guide,'Home':Home,'Transactions':Transactions,'Calendar':Calendar,'Statistics':Statistics,'More':More,'Accounts':Accounts,'Budgets':Budgets,'Savings goals':Goals,'Backup & restore':BackupScreen,'Settings':Settings,'Categories':Categories,'Appearance':Appearance,'Templates':Templates,'Recurring entries':Recurring,'Debts':Debts} as Record<string,React.ComponentType>)[current]||Home;
+ const screen=({'Guide':Guide,'Home':Home,'Transactions':Transactions,'Calendar':Calendar,'Statistics':Statistics,'More':More,'Top spending categories':TopSpending,'Accounts':Accounts,'Budgets':Budgets,'Savings goals':Goals,'Backup & restore':BackupScreen,'Settings':Settings,'Categories':Categories,'Appearance':Appearance,'Templates':Templates,'Recurring entries':Recurring,'Debts':Debts} as Record<string,React.ComponentType>)[current]||Home;
  const Screen=screen;
  return <AppContext.Provider value={{ledger,busy,language,changeLanguage,act,add,edit,page,undo:transaction=>setUndo(transaction?{transactionId:transaction.id,datasetId:ledger.settings.datasetId,currency:ledger.settings.currency}:null),excelDraft,setExcelDraft}}><SafeAreaView style={base}><StatusBar backgroundColor={C.bg} barStyle={mode==='dark'?'light-content':'dark-content'}/>{ledger.settings.onboarding?<>
  <Header title={current==='Home'?'Walletway':t(current)} subtitle={current==='Home'?t('Money Management'):current==='Statistics'?t('A clearer view of your money'):undefined} onBack={subpage?()=>setSubpage(''):undefined} right={<Pressable accessibilityLabel={t("Add transaction")} onPress={add} style={[s.iconBox,{backgroundColor:C.teal}]}><Icon name="plus" color="white"/></Pressable>}/>

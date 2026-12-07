@@ -39,7 +39,7 @@ test('calendar amounts keep full digits and leave zero-value cells empty',()=>{
   a.equal(d.formatCalendarAmount(Number.MAX_SAFE_INTEGER),'9,00,71,99,25,47,409.91');
   a.deepEqual(d.calendarDayAmounts(d.summary([])),[]);
   a.deepEqual(d.calendarDayAmounts(d.summary([tx('transfer',1000)])),[]);
-  a.deepEqual(d.calendarDayAmounts(d.summary([tx('expense',100000)])),[['Expenses',100000],['Net',-100000]]);
+  a.deepEqual(d.calendarDayAmounts(d.summary([tx('expense',100000)])),[['Expenses',100000]]);
  }finally{d.setMoneyLocale('en-IN');}
 });
 

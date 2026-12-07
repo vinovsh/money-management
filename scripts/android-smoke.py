@@ -79,7 +79,7 @@ def find(text):
     candidates.sort(key=lambda n: n.attrib.get('clickable') != 'true')
     for node in candidates:
         x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.attrib['bounds']))
-        if y2 > y1 + 4 and y1 > 55 and y2 < height - (5 if text in ('More','Calendar','Statistics') else 45):
+        if y2 > y1 + 4 and y1 > 55 and y2 < height - (5 if text in ('More','Calendar','Statistics','Home') else 45):
             return node
     return None
 
@@ -95,19 +95,19 @@ def scroll_to(text, upwards=True):
         time.sleep(.5)
     raise RuntimeError('Could not scroll to ' + text)
 
-tap(scroll_to('Choose your currency, India, INR'))
+tap(scroll_to('Choose your currency, Indian Rupee, INR'))
 tap(scroll_to('Search currencies'))
 adb('shell', 'input', 'text', 'JPY')
-scroll_to('Japan, JPY')
+scroll_to('Japanese Yen, JPY')
 adb('shell', 'input', 'keyevent', '4')
 search = scroll_to('JPY')
 tap(search)
 adb('shell', 'input', 'keyevent', '123')
 for _ in range(3):
     adb('shell', 'input', 'keyevent', '67')
-adb('shell', 'input', 'text', 'CAD')
-tap(scroll_to('Canada, CAD'))
-scroll_to('Choose your currency, Canada, CAD')
+adb('shell', 'input', 'text', 'Dollar')
+tap(scroll_to('Canadian Dollar, CAD'))
+scroll_to('Choose your currency, Canadian Dollar, CAD')
 tap(scroll_to('Let’s get started'))
 time.sleep(3)
 tap(scroll_to('Add a transaction'))
@@ -144,6 +144,10 @@ if details is None or not any('12.50' in node.get('text', '') for node in detail
     raise RuntimeError('Tapping the expense slice did not show the amount.')
 with Path('dist/statistics-pie-smoke.png').open('wb') as image:
     subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=image, check=True, timeout=30)
+x1, y1, x2, y2 = map(int, re.findall(r'\d+', pie.attrib['bounds']))
+adb('shell', 'input', 'tap', str((x1 + x2) // 2), str(y1 + (y2 - y1) // 10))
+if by_test_id('statistics-pie-details') is not None:
+    raise RuntimeError('Tapping outside the pie did not dismiss the details.')
 income_tab = by_test_id('statistics-income-tab')
 if income_tab is None:
     raise RuntimeError('The Income tab is missing.')
@@ -155,6 +159,20 @@ tap(by_test_id('statistics-expense-tab'))
 if by_test_id('statistics-pie') is None:
     raise RuntimeError('The Expenses tab did not restore the expense pie.')
 print('Statistics pie slice details and separate Income and Expenses tabs passed.')
+
+# Check the Home spending card and its report shortcuts.
+tap(scroll_to('Home'))
+tap(scroll_to('Show all spending categories'))
+scroll_to('This month')
+tap(scroll_to('Today'))
+scroll_to('Food & groceries')
+tap(scroll_to('This year', upwards=False))
+tap(scroll_to('Custom', upwards=False))
+scroll_to('From date')
+tap(scroll_to('More'))
+tap(scroll_to('Top spending categories'))
+scroll_to('This month')
+print('Top spending report opened from Home and More with date filters.')
 
 # Verify the calendar views and shared selection.
 tap(scroll_to('Calendar'))

@@ -6454,5 +6454,101 @@
  "饼图显示净支出为正数的类别。下方金额已计入退款。",
  "நிகரச் செலவு நேர்மறையாக உள்ள பிரிவுகளை வட்ட விளக்கப்படம் காட்டுகிறது. கீழுள்ள தொகைகளில் பணத்திருப்பங்கள் கணக்கிடப்பட்டுள்ளன.",
  "पाई चार्ट धनात्मक शुद्ध खर्च वाली श्रेणियाँ दिखाता है। नीचे की राशियों में रिफंड शामिल हैं।"
-]
+],
+ "Top spending categories": [
+  "Principales categorías de gasto",
+  "Catégories les plus dépensières",
+  "Principais categorias de despesas",
+  "Höchste Ausgabenkategorien",
+  "أعلى فئات الإنفاق",
+  "Kategori pengeluaran terbesar",
+  "支出上位カテゴリ",
+  "支出最高的类别",
+  "அதிக செலவுள்ள பிரிவுகள்",
+  "सबसे अधिक खर्च वाली श्रेणियाँ"
+ ],
+ "Show all spending categories": [
+  "Ver todas las categorías de gasto",
+  "Voir toutes les catégories de dépenses",
+  "Ver todas as categorias de despesas",
+  "Alle Ausgabenkategorien anzeigen",
+  "عرض كل فئات الإنفاق",
+  "Lihat semua kategori pengeluaran",
+  "すべての支出カテゴリを表示",
+  "查看所有支出类别",
+  "அனைத்து செலவுப் பிரிவுகளையும் காண்க",
+  "सभी खर्च श्रेणियाँ दिखाएँ"
+ ],
+ "Show all": [
+  "Ver todo",
+  "Tout afficher",
+  "Ver tudo",
+  "Alle anzeigen",
+  "عرض الكل",
+  "Lihat semua",
+  "すべて表示",
+  "查看全部",
+  "அனைத்தையும் காண்க",
+  "सभी दिखाएँ"
+ ],
+ "This month": [
+  "Este mes",
+  "Ce mois-ci",
+  "Este mês",
+  "Diesen Monat",
+  "هذا الشهر",
+  "Bulan ini",
+  "今月",
+  "本月",
+  "இந்த மாதம்",
+  "इस महीने"
+ ],
+ "This year": [
+  "Este año",
+  "Cette année",
+  "Este ano",
+  "Dieses Jahr",
+  "هذه السنة",
+  "Tahun ini",
+  "今年",
+  "今年",
+  "இந்த ஆண்டு",
+  "इस साल"
+ ],
+ "See spending by category and date": [
+  "Consulta gastos por categoría y fecha",
+  "Consultez vos dépenses par catégorie et par date",
+  "Veja as despesas por categoria e data",
+  "Ausgaben nach Kategorie und Datum ansehen",
+  "عرض الإنفاق حسب الفئة والتاريخ",
+  "Lihat pengeluaran menurut kategori dan tanggal",
+  "カテゴリ・日付別の支出を確認",
+  "按类别和日期查看支出",
+  "பிரிவு மற்றும் தேதி வாரியாகச் செலவுகளைக் காண்க",
+  "श्रेणी और तारीख के अनुसार खर्च देखें"
+ ],
+ "No spending in this period.": [
+  "No hay gastos en este período.",
+  "Aucune dépense sur cette période.",
+  "Sem despesas neste período.",
+  "Keine Ausgaben in diesem Zeitraum.",
+  "لا يوجد إنفاق في هذه الفترة.",
+  "Tidak ada pengeluaran pada periode ini.",
+  "この期間の支出はありません。",
+  "此期间没有支出。",
+  "இந்தக் காலத்தில் செலவு இல்லை.",
+  "इस अवधि में कोई खर्च नहीं है।"
+ ],
+ "More category colors": [
+  "Más colores de categoría",
+  "Plus de couleurs de catégorie",
+  "Mais cores de categoria",
+  "Weitere Kategoriefarben",
+  "المزيد من ألوان الفئات",
+  "Warna kategori lainnya",
+  "カテゴリの色をもっと見る",
+  "更多类别颜色",
+  "மேலும் பிரிவு நிறங்கள்",
+  "श्रेणी के लिए और रंग"
+ ]
 }

@@ -47,6 +47,6 @@ export function dateLocale(fallback='en-IN'){
  return currentLanguage==='en'?fallback:currentLanguage;
 }
 export function localizedName(type:'region'|'currency',code:string,fallback:string){
- if(currentLanguage==='en')return fallback;
+ if(currentLanguage==='en'&&type==='region')return fallback;
  return localizedCurrencyNames[currentLanguage]?.[type]?.[code]||t(fallback);
 }

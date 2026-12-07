@@ -158,7 +158,7 @@ module.exports.safeAdd=safeAdd;
 function formatCalendarAmount(value,currency='USD'){return formatMinor(value,currency,false);}
 function calendarDayAmounts(totals){
   return [['Income',totals.income],['Expenses',totals.spending],['Net',totals.net]]
-    .filter(([,amount])=>amount!==0);
+    .filter(([label,amount])=>label==='Net'?amount>0:amount!==0);
 }
 module.exports.formatCalendarAmount=formatCalendarAmount;
 module.exports.calendarDayAmounts=calendarDayAmounts;

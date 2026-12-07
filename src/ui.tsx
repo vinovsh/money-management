@@ -3,8 +3,32 @@ import React,{useState,useEffect} from 'react';
 import {View,Text,Pressable,TextInput,StyleSheet,ScrollView,Modal,KeyboardAvoidingView,Platform,Keyboard,Image} from 'react-native';
 import Svg,{Path,Circle,Rect,Line} from 'react-native-svg';
 export const C={bg:'#F5F7F8',surface:'#FFFFFF',ink:'#18243A',muted:'#59677B',line:'#E8EDF0',teal:'#315ACB',tealLight:'#EDF2FF',red:'#B83E2A',redLight:'#FFF0ED',green:'#167451',greenLight:'#EBF8F0',purple:'#9685D5',amber:'#E8B342'};
-export const EXTRA_ICONS=['plane','train','bike','fuel','phone','wifi','school','book','music','game','pet','baby','doctor','fitness','restaurant','grocery','rent','electric','water','insurance','tax','investment','salary','subscription'];
+export const EXTRA_ICONS=['plane','train','bike','fuel','phone','wifi','school','book','music','game','pet','baby','doctor','fitness','restaurant','grocery','rent','electric','water','insurance','tax','investment','salary','subscription','bus','taxi','hotel','luggage','tools','shirt','shoe','scissors','camera','computer','movie','medicine','pill','flower','leaf','pizza','bread','cake','donation','bank','coins','trophy','parcel','umbrella']
 const paths:Record<string,string>={
+ bus:'M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v12H4zM4 11h16M7 15h1M16 15h1M6 18v3M18 18v3',
+ taxi:'M4 11l3-6h10l3 6v7H4zM4 11h16M8 14h1M15 14h1M6 18v3M18 18v3M10 5V2h4v3',
+ hotel:'M3 20V5M3 15h18v5M3 17h18M6 15V9h4v6M10 11h7a4 4 0 0 1 4 4',
+ luggage:'M5 5h14v15H5zM9 5V2h6v3M9 8v9M15 8v9M8 20v2M16 20v2',
+ tools:'M14 6l4-4 4 4-4 4h-4L6 21l-3-3L14 7zM3 4l4 4M6 3l4 4M15 16l4 4 2-2-4-4',
+ shirt:'M8 4l4 3 4-3 6 4-3 5-3-2v10H8V11l-3 2-3-5z',
+ shoe:'M3 17h18v3H3zM4 17V9l5 1 4 4h5l3 3M10 12l2-2M12 14l2-2',
+ scissors:'M10 9l11 11M10 15L21 4M10 9a3 3 0 1 0-6 0 3 3 0 0 0 6 0zM10 15a3 3 0 1 0-6 0 3 3 0 0 0 6 0z',
+ camera:'M3 7h5l2-3h4l2 3h5v13H3zM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+ computer:'M3 4h18v13H3zM12 17v4M8 21h8',
+ movie:'M3 7h18v13H3zM3 7l17-4 1 4M6 6l3 3M12 4l3 3M3 11h18',
+ medicine:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+ pill:'M5 19a5 5 0 0 1 0-7l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7 0zM8 9l7 7',
+ flower:'M12 21v-8M12 17c-1-3-4-4-7-4 0 3 3 5 7 5M12 17c1-3 4-4 7-4 0 3-3 5-7 5M12 13C2 10 7 2 12 7c5-5 10 3 0 6',
+ leaf:'M4 20l11-11M6 18C2 6 15 4 21 3c-1 8-3 19-15 15z',
+ pizza:'M3 5c6-4 12-4 18 0l-9 16zM5 8c5-2 9-2 14 0M10 10h.1M14 11h.1M12 15h.1',
+ bread:'M4 9a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10H4zM9 8l2 3M13 8l2 3',
+ cake:'M4 12h16v8H4zM8 12V8M12 12V6M16 12V8M4 15c3 0 3 2 6 2s3-2 6-2 4 2 4 2',
+ donation:'M12 12L6 6a3 3 0 0 1 6-2 3 3 0 0 1 6 2zM3 17h5l3-2h4l2 2h3l2-2M3 20h17l2-2',
+ bank:'M3 8l9-5 9 5zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',
+ coins:'M3 8c0-4 12-4 12 0S3 12 3 8v7c0 4 12 4 12 0V8M15 11c8 0 8 5 0 5M21 14v4c-1 2-4 3-7 2',
+ trophy:'M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v3a4 4 0 0 0 4 4M17 5h4v3a4 4 0 0 1-4 4M12 15v5M8 21h8',
+ parcel:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M7 5l10 4',
+ umbrella:'M2 12a10 10 0 0 1 20 0zM12 12v7a2 2 0 0 0 4 0M12 2v2',
  edit:'M4 16v4h4L21 7l-4-4L4 16zM14 6l4 4',
  clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l4 2',
  plane:'M2 12l8-2V3l2-1 2 8 8 2v2l-8 1v5l-2 2-2-2v-5l-8-1z',

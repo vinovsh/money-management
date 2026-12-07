@@ -1,6 +1,6 @@
 import React,{useMemo,useState} from 'react';
 import {Pressable,Text,View} from 'react-native';
-import Svg,{Circle,Path} from 'react-native-svg';
+import Svg,{Circle,Path,Rect} from 'react-native-svg';
 import {categoryTotals,formatMoney,type summary} from './domain.cjs';
 import {dateLocale,t} from './i18n';
 import {C,Card,s} from './ui';
@@ -24,11 +24,12 @@ type Props={
  categories:Category[];
  currency:string;
  totals:ReturnType<typeof summary>;
+ selectedId:string|null;
+ setSelectedId:React.Dispatch<React.SetStateAction<string|null>>;
 };
 
-export function CategoryPie({transactions,categories,currency,totals}:Props){
+export function CategoryPie({transactions,categories,currency,totals,selectedId,setSelectedId}:Props){
  const [mode,setMode]=useState<'income'|'expense'>('expense');
- const [selectedId,setSelectedId]=useState<string|null>(null);
  const [width,setWidth]=useState(0);
  const rows=useMemo(()=>categoryTotals(transactions,mode).filter(row=>row.amount!==0),[transactions,mode]);
  const byId=useMemo(()=>new Map(categories.map(category=>[category.id,category])),[categories]);
@@ -48,8 +49,8 @@ export function CategoryPie({transactions,categories,currency,totals}:Props){
  const selected=rows.find(row=>row.id===selectedId);
  const activeSlice=selected?sliceById.get(selected.id):undefined;
  const focus=activeSlice&&slices.length>1?point(activeSlice.middle,canvas.radius):{x:canvas.x,y:canvas.y};
- const tooltipX=Math.max(2,Math.min(47,focus.x/canvas.width*100-25));
- const tooltipY=Math.max(2,Math.min(63,focus.y/canvas.height*100-28));
+ const tooltipX=Math.max(2,Math.min(62,focus.x/canvas.width*100-18));
+ const tooltipY=Math.max(2,Math.min(63,focus.y/canvas.height*100-23));
  const totalByMode={income:totals.income,expense:totals.spending};
 
  // Show a few outside labels for quick reading. Every category remains in the selectable list.
@@ -81,10 +82,11 @@ export function CategoryPie({transactions,categories,currency,totals}:Props){
     </Pressable>;
    })}
   </View>
-  {(slices.length>0||selected)&&<View testID="statistics-pie" collapsable={false}
+  {(slices.length>0||selected)&&<View testID="statistics-pie" collapsable={false} onTouchStart={event=>event.stopPropagation()}
    onLayout={event=>setWidth(event.nativeEvent.layout.width)}
    style={{width:'100%',maxWidth:420,alignSelf:'center',position:'relative',height:(width||280)*canvas.height/canvas.width,marginVertical:8,direction:'ltr'}}>
    <Svg width="100%" height="100%" viewBox={`0 0 ${canvas.width} ${canvas.height}`}>
+    <Rect width={canvas.width} height={canvas.height} fill="transparent" onPress={()=>setSelectedId(null)}/>
     {labels.map(({slice,edge,y,side})=><Path key={slice.id} pointerEvents="none"
      d={`M ${edge.x} ${edge.y} Q ${canvas.x+side*100} ${y} ${canvas.x+side*92} ${y}`}
      fill="none" stroke={slice.color} strokeWidth={1.25}/>)}
@@ -104,10 +106,10 @@ export function CategoryPie({transactions,categories,currency,totals}:Props){
     <Text numberOfLines={1} style={[s.muted,{fontSize:11,textAlign:side<0?'right':'left'}]}>{share(slice.fraction)}</Text>
    </View>)}
    {selected&&<View testID="statistics-pie-details" accessibilityLiveRegion="polite" pointerEvents="none"
-    style={{position:'absolute',left:`${tooltipX}%`,top:`${tooltipY}%`,width:'51%',paddingVertical:8,paddingHorizontal:10,backgroundColor:C.surface,borderColor:activeSlice?.color||C.line,borderWidth:2,borderRadius:12,elevation:3}}>
-    <Text numberOfLines={2} style={[s.text,{fontWeight:'700'}]}>{names(selected.id)}</Text>
-    <Text style={[s.amount,{fontSize:16}]}>{formatMoney(selected.amount,currency)}</Text>
-    {activeSlice&&<Text style={s.muted}>{share(activeSlice.fraction)}</Text>}
+    style={{position:'absolute',left:`${tooltipX}%`,top:`${tooltipY}%`,width:'36%',paddingVertical:5,paddingHorizontal:6,backgroundColor:C.surface,borderColor:activeSlice?.color||C.line,borderWidth:1,borderRadius:7,elevation:3}}>
+    <Text numberOfLines={2} style={[s.text,{fontSize:11,fontWeight:'700'}]}>{names(selected.id)}</Text>
+    <Text style={[s.amount,{fontSize:12}]}>{formatMoney(selected.amount,currency)}</Text>
+    {activeSlice&&<Text style={[s.muted,{fontSize:10}]}>{share(activeSlice.fraction)}</Text>}
    </View>}
   </View>}
   {rows.length===0&&<Text style={[s.muted,{padding:24,textAlign:'center'}]}>{t('No matching transactions')}</Text>}
@@ -117,15 +119,15 @@ export function CategoryPie({transactions,categories,currency,totals}:Props){
    const percentage=slice?share(slice.fraction):'—';
    const name=names(row.id);
    const active=selected?.id===row.id;
-   return <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={`${name}, ${amount}${slice?', '+percentage:''}`}
-    accessibilityState={{selected:active}} onPress={()=>select(row.id)}
+   return <View key={row.id} accessible accessibilityLabel={`${name}, ${amount}${slice?', '+percentage:''}`}
+    accessibilityState={{selected:active}}
     style={[s.row,{minHeight:52,paddingVertical:10,paddingHorizontal:12,borderTopWidth:1,borderTopColor:C.line,backgroundColor:active?C.tealLight:C.surface}]}>
     <View style={{minWidth:46,paddingHorizontal:5,paddingVertical:5,borderRadius:8,backgroundColor:slice?.color||C.bg}}>
      <Text style={{fontSize:12,fontWeight:'700',textAlign:'center',color:slice?'#172132':C.muted}}>{percentage}</Text>
     </View>
     <Text style={[s.text,{flex:1,fontSize:14}]}>{name}</Text>
     <Text style={[s.text,{maxWidth:'48%',fontSize:14,fontWeight:'700',textAlign:'right',fontVariant:['tabular-nums']}]}>{amount}</Text>
-   </Pressable>;
+   </View>;
   })}
   {rows.some(row=>row.amount<0)&&<Text style={[s.muted,{padding:12}]}>{t('The pie shows categories with positive net expenses. Refunds are included in the amounts below.')}</Text>}
  </Card>;
