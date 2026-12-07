@@ -91,9 +91,14 @@ function accountBalance(account,txs) {
   for(const t of txs){if(t.deletedAt)continue;if(t.accountId===account.id)value=safeAdd(value,(t.type==='income'||t.type==='refund')?t.amount:-t.amount);if(t.type==='transfer'&&t.destinationId===account.id)value=safeAdd(value,t.amount);}
   return value;
 }
-function categoryTotals(txs) {
-  const map={};for(const t of txs){if(t.deletedAt||!['expense','refund'].includes(t.type))continue;map[t.categoryId]=safeAdd(map[t.categoryId]||0,t.type==='refund'?-t.amount:t.amount);}
-  return Object.entries(map).map(([id,amount])=>({id,amount})).sort((a,b)=>b.amount-a.amount);
+function categoryTotals(txs,type='expense') {
+  const amounts=new Map();
+  for(const transaction of txs){
+    if(transaction.deletedAt||!(transaction.type===type||(type==='expense'&&transaction.type==='refund')))continue;
+    const amount=transaction.type==='refund'?-transaction.amount:transaction.amount;
+    amounts.set(transaction.categoryId,safeAdd(amounts.get(transaction.categoryId)||0,amount));
+  }
+  return Array.from(amounts,([id,amount])=>({id,amount})).sort((a,b)=>b.amount-a.amount);
 }
 function validateTransaction(t,accounts,categories) {
   if(!t.id||!['expense','income','refund','transfer'].includes(t.type))throw new Error('Invalid transaction type.');

@@ -11,7 +11,7 @@ export function dayCount(from:string,to:string):number;
 export function filterTransactions(txs:Transaction[],f?:Filter):Transaction[];
 export function summary(txs:Transaction[]):{expenses:number;refunds:number;spending:number;income:number;net:number};
 export function accountBalance(account:Account,txs:Transaction[]):number;
-export function categoryTotals(txs:Transaction[]):{id:string;amount:number}[];
+export function categoryTotals(txs:Transaction[],type?:'expense'|'income'):{id:string;amount:number}[];
 export function validateTransaction(t:Transaction,accounts:Account[],categories:Category[]):void;
 export function validateSnapshot(s:unknown):Snapshot;
 

@@ -50,9 +50,9 @@ jobs:
       - name: Package APK and build metadata
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk dist/Walletway-0.8.6.apk
-          sha256sum dist/Walletway-0.8.6.apk > dist/SHA256SUMS.txt
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs dist/Walletway-0.8.6.apk > dist/apk-signature.txt
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Walletway-0.8.7.apk
+          sha256sum dist/Walletway-0.8.7.apk > dist/SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs dist/Walletway-0.8.7.apk > dist/apk-signature.txt
           keytool -list -v -keystore android/app/moneywise-dev.keystore -storepass moneywise-local-build > dist/signing-certificate.txt
           cp android/app/moneywise-dev.keystore dist/moneywise-development.keystore
           cp package-lock.json dist/package-lock.json

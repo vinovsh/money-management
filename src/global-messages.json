@@ -6442,5 +6442,17 @@
   "打开更多→设置→单独的货币账本即可切换货币。每个账本都有自己的记录。转换器使用最新发布的汇率（如果有）。在“设置”中选择“应用程序语言”以更改界面语言。",
   "நாணயத்தை மாற்ற, மேலும் → அமைப்புகள் → தனி நாணயப் லெட்ஜர்களைத் திறக்கவும். ஒவ்வொரு லெட்ஜருக்கும் அதன் சொந்த பதிவுகள் உள்ளன. கிடைக்கும் இடங்களில் மாற்றி சமீபத்திய வெளியிடப்பட்ட விகிதத்தைப் பயன்படுத்துகிறது. இடைமுக மொழியை மாற்ற, அமைப்புகளில் பயன்பாட்டு மொழியைத் தேர்ந்தெடுக்கவும்.",
   "अधिक खोलें → सेटिंग्स → मुद्रा बदलने के लिए अलग मुद्रा बहीखाता। प्रत्येक बहीखाता का अपना रिकॉर्ड होता है। जहां उपलब्ध हो वहां कनवर्टर नवीनतम प्रकाशित दर का उपयोग करता है। इंटरफ़ेस भाषा बदलने के लिए सेटिंग्स में ऐप भाषा चुनें।"
- ]
+ ],
+ "The pie shows categories with positive net expenses. Refunds are included in the amounts below.": [
+ "El gráfico muestra las categorías con gastos netos positivos. Los importes de abajo incluyen los reembolsos.",
+ "Le graphique présente les catégories dont les dépenses nettes sont positives. Les montants ci-dessous tiennent compte des remboursements.",
+ "O gráfico mostra as categorias com despesas líquidas positivas. Os valores abaixo incluem os reembolsos.",
+ "Das Diagramm zeigt Kategorien mit positiven Nettoausgaben. Die Beträge unten berücksichtigen Erstattungen.",
+ "يعرض المخطط الفئات ذات المصروفات الصافية الموجبة. تشمل المبالغ أدناه عمليات الاسترداد.",
+ "Diagram menampilkan kategori dengan pengeluaran bersih positif. Jumlah di bawah sudah memperhitungkan pengembalian dana.",
+ "円グラフには純支出がプラスのカテゴリーが表示されます。以下の金額には返金が反映されています。",
+ "饼图显示净支出为正数的类别。下方金额已计入退款。",
+ "நிகரச் செலவு நேர்மறையாக உள்ள பிரிவுகளை வட்ட விளக்கப்படம் காட்டுகிறது. கீழுள்ள தொகைகளில் பணத்திருப்பங்கள் கணக்கிடப்பட்டுள்ளன.",
+ "पाई चार्ट धनात्मक शुद्ध खर्च वाली श्रेणियाँ दिखाता है। नीचे की राशियों में रिफंड शामिल हैं।"
+]
 }

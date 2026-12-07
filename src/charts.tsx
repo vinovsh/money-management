@@ -3,16 +3,8 @@ import React from 'react';
 import {View,Text} from 'react-native';
 import Svg,{Circle,Path,Line} from 'react-native-svg';
 import {C,s,Card,Progress} from './ui';
-import {formatMoney,categoryTotals,dayCount,summary} from './domain.cjs';
-import type {Transaction,Category} from './models';
-export function Donut({transactions,categories,currency}:{transactions:Transaction[];categories:Category[];currency:string}){
- const rows=categoryTotals(transactions);const total=rows.reduce((sum,r)=>sum+r.amount,0);let offset=0;
- const circle=2*Math.PI*44;
- return <Card><Text style={s.section}>{t("Where your money goes")}</Text>{rows.length===0?<Text style={[s.muted,{marginTop:16}]}>{t("Your category breakdown appears after your first expense.")}</Text>:<>
- {total>0&&rows.every(r=>r.amount>=0)&&<View style={{alignItems:'center',marginVertical:20}} accessibilityLabel={`Total spending ${formatMoney(total,currency)}`}><Svg width={160} height={160} viewBox="0 0 120 120"><Circle cx={60} cy={60} r={44} stroke={C.line} strokeWidth={15} fill="none"/>{rows.map(r=>{const start=offset;offset+=r.amount/total*circle;return <Circle key={r.id} cx={60} cy={60} r={44} fill="none" stroke={categories.find(c=>c.id===r.id)?.color||C.teal} strokeWidth={15} strokeDasharray={`${r.amount/total*circle} ${circle}`} strokeDashoffset={-start} rotation={-90} origin="60,60"/>;})}</Svg><View pointerEvents="none" style={{position:'absolute',top:62}}><Text style={[s.muted,{textAlign:'center'}]}>{t("Spending")}</Text><Text style={[s.amount,{textAlign:'center',fontSize:16}]}>{formatMoney(total,currency)}</Text></View></View>}
- {rows.map(r=>{const cat=categories.find(c=>c.id===r.id);return <View key={r.id} style={[s.row,{paddingVertical:8}]}><View style={{width:9,height:9,borderRadius:5,backgroundColor:cat?.color||C.teal}}/><Text style={[s.text,{flex:1,fontSize:13}]}>{cat?.name||'Other'}</Text><Text style={[s.text,{fontSize:13,fontWeight:'700'}]}>{formatMoney(r.amount,currency)}</Text><Text style={[s.muted,{width:38,textAlign:'right'}]}>{total>0&&r.amount>=0?`${Math.round(r.amount/total*100)}%`:'—'}</Text></View>;})}
- </>}</Card>;
-}
+import {formatMoney,dayCount,summary} from './domain.cjs';
+import type {Transaction} from './models';
 export function Trend({transactions,from,to,currency}:{transactions:Transaction[];from:string;to:string;currency:string}){
  const count=dayCount(from,to);const stride=count>60?Math.ceil(count/30):1;
  const bins:number[]=Array(Math.ceil(count/stride)).fill(0);const base=Date.parse(from+'T00:00:00Z');

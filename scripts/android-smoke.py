@@ -79,7 +79,7 @@ def find(text):
     candidates.sort(key=lambda n: n.attrib.get('clickable') != 'true')
     for node in candidates:
         x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.attrib['bounds']))
-        if y2 > y1 + 4 and y1 > 55 and y2 < height - (5 if text in ('More','Calendar') else 45):
+        if y2 > y1 + 4 and y1 > 55 and y2 < height - (5 if text in ('More','Calendar','Statistics') else 45):
             return node
     return None
 
@@ -129,6 +129,32 @@ if 'FATAL EXCEPTION' in logs or 'com.facebook.react.common.JavascriptException' 
 with Path('dist/transaction-smoke.png').open('wb') as image:
     subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=image, check=True, timeout=30)
 print('Android onboarding, initial modal scroll and transaction save passed.')
+
+# A known expense creates a full pie. Tap the slice before switching to empty income.
+def by_test_id(test_id):
+    return next((node for node in nodes() if node.get('resource-id') == test_id), None)
+
+tap(scroll_to('Statistics'))
+pie = by_test_id('statistics-pie')
+if pie is None:
+    raise RuntimeError('The saved expense did not create a Statistics pie.')
+tap(pie)
+details = by_test_id('statistics-pie-details')
+if details is None or not any('12.50' in node.get('text', '') for node in details.iter('node')):
+    raise RuntimeError('Tapping the expense slice did not show the amount.')
+with Path('dist/statistics-pie-smoke.png').open('wb') as image:
+    subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=image, check=True, timeout=30)
+income_tab = by_test_id('statistics-income-tab')
+if income_tab is None:
+    raise RuntimeError('The Income tab is missing.')
+tap(income_tab)
+scroll_to('No matching transactions')
+if by_test_id('statistics-pie-details') is not None:
+    raise RuntimeError('The Income tab still shows the selected expense.')
+tap(by_test_id('statistics-expense-tab'))
+if by_test_id('statistics-pie') is None:
+    raise RuntimeError('The Expenses tab did not restore the expense pie.')
+print('Statistics pie slice details and separate Income and Expenses tabs passed.')
 
 # Verify the calendar views and shared selection.
 tap(scroll_to('Calendar'))
