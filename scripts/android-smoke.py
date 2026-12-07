@@ -106,6 +106,7 @@ adb('shell', 'input', 'keyevent', '123')
 for _ in range(3):
     adb('shell', 'input', 'keyevent', '67')
 adb('shell', 'input', 'text', 'Dollar')
+adb('shell', 'input', 'keyevent', '4')
 tap(scroll_to('Canadian Dollar, CAD'))
 scroll_to('Choose your currency, Canadian Dollar, CAD')
 tap(scroll_to('Let’s get started'))
