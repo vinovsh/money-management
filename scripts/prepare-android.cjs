@@ -13,3 +13,12 @@ for(const moduleName of ['react-native-sqlite-storage','react-native-fs']){
  // AGP 8 no longer accepts package as namespace in source manifests.
  if(match)fs.writeFileSync(manifest,xml.replace(/\s+package="[^"]+"/,''));
 }
+
+// Compile the included React Native Gradle plugin against the same Kotlin ABI as the app.
+const root=path.join(__dirname,'..');
+const catalog=path.join(root,'node_modules','@react-native','gradle-plugin','gradle','libs.versions.toml');
+const gradle=fs.readFileSync(path.join(root,'android','build.gradle'),'utf8');
+const kotlin=gradle.match(/kotlinVersion\s*=\s*"([^"]+)"/)?.[1];
+const versions=fs.readFileSync(catalog,'utf8');
+if(!kotlin||!/^kotlin\s*=\s*"[^"]+"/m.test(versions))throw new Error('Cannot align the React Native Kotlin version.');
+fs.writeFileSync(catalog,versions.replace(/^kotlin\s*=\s*"[^"]+"/m,`kotlin = "${kotlin}"`));
