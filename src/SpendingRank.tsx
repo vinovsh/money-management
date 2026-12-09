@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
-import {Pressable,Text,View} from 'react-native';
-import {Card,Chip,C,Icon,s} from './ui';
+import {Text,View} from 'react-native';
+import {Card,Chip,C,Icon,Section,s} from './ui';
 import {DateField} from './DateField';
 import {useApp} from './context';
 import {categoryTotals,filterTransactions,formatMoney,monthBounds,today,validDate} from './domain.cjs';
@@ -27,16 +27,15 @@ function RankedCategories({transactions,categories,currency,limit,hidden=false}:
 
 export function HomeSpending({transactions}:{transactions:Transaction[]}){
  const {ledger,page}=useApp();
- return <Card>
-  <View style={[s.row,{marginBottom:6}]}>
-   <Text accessibilityRole="header" style={[s.section,{flex:1}]}>{t('Top spending categories')}</Text>
-   <Pressable accessibilityRole="button" accessibilityLabel={t('Show all spending categories')} onPress={()=>page('Top spending categories')} hitSlop={8}>
-    <Text style={s.link}>{t('Show all')}</Text>
-   </Pressable>
-  </View>
-  <Text style={[s.muted,{marginBottom:8}]}>{t('This month')}</Text>
-  <RankedCategories transactions={transactions} categories={ledger.categories} currency={ledger.settings.currency} limit={4} hidden={ledger.settings.hideBalances}/>
- </Card>;
+ const title=t('Top spending categories');
+ const action=t('See all');
+ return <>
+  <Section title={title} action={action} actionLabel={action+', '+title} onPress={()=>page('Top spending categories')}/>
+  <Card>
+   <Text style={[s.muted,{marginBottom:8}]}>{t('This month')}</Text>
+   <RankedCategories transactions={transactions} categories={ledger.categories} currency={ledger.settings.currency} limit={4} hidden={ledger.settings.hideBalances}/>
+  </Card>
+ </>;
 }
 
 export function SpendingReport(){

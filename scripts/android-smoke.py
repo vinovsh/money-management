@@ -163,7 +163,7 @@ print('Statistics pie slice details and separate Income and Expenses tabs passed
 
 # Check the Home spending card and its report shortcuts.
 tap(scroll_to('Home'))
-tap(scroll_to('Show all spending categories'))
+tap(scroll_to('See all, Top spending categories'))
 scroll_to('This month')
 tap(scroll_to('Today'))
 scroll_to('Food & groceries')
