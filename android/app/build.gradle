@@ -6,9 +6,9 @@ android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
-    namespace "com.moneywise"
+    namespace "com.walletway.expensetracker"
     defaultConfig {
-        applicationId "com.moneywise"
+        applicationId "com.walletway.expensetracker"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion

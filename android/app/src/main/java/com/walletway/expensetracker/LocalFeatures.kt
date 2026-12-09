@@ -1,4 +1,4 @@
-package com.moneywise
+package com.walletway.expensetracker
 
 import android.Manifest
 import android.app.*

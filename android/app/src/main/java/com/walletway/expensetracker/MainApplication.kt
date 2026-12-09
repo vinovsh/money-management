@@ -1,4 +1,4 @@
-package com.moneywise
+package com.walletway.expensetracker
 import android.app.Application
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication

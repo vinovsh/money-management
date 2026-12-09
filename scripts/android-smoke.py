@@ -12,7 +12,7 @@ def adb(*args):
 
 adb('install', '-r', os.environ.get('SOURCE_APK', 'android/app/build/outputs/apk/release/app-release.apk'))
 adb('logcat', '-c')
-adb('shell', 'am', 'start', '-W', '-n', 'com.moneywise/.MainActivity')
+adb('shell', 'am', 'start', '-W', '-n', 'com.walletway.expensetracker/.MainActivity')
 Path('dist').mkdir(exist_ok=True)
 
 def capture_failure(kind, value, traceback):
@@ -236,8 +236,8 @@ tap(scroll_to('हिन्दी'))
 scroll_to('ऐप की भाषा', upwards=False)
 tap(scroll_to('தமிழ்'))
 scroll_to('செயலியின் மொழி', upwards=False)
-adb('shell', 'am', 'force-stop', 'com.moneywise')
-adb('shell', 'am', 'start', '-W', '-n', 'com.moneywise/.MainActivity')
+adb('shell', 'am', 'force-stop', 'com.walletway.expensetracker')
+adb('shell', 'am', 'start', '-W', '-n', 'com.walletway.expensetracker/.MainActivity')
 for _ in range(10):
     if any(n.attrib.get('content-desc') == 'முகப்பு' for n in nodes()):
         break
