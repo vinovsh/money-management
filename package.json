@@ -12,11 +12,11 @@
   "dependencies": {
     "react": "18.3.1",
     "react-native": "0.76.9",
-    "react-native-sqlite-storage": "6.0.1",
-    "react-native-svg": "15.11.2",
     "react-native-fs": "2.20.0",
-    "react-native-google-mobile-ads": "14.7.0",
-    "react-native-share": "11.1.0"
+    "react-native-google-mobile-ads": "15.8.3",
+    "react-native-share": "11.1.0",
+    "react-native-sqlite-storage": "6.0.1",
+    "react-native-svg": "15.11.2"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
