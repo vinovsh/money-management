@@ -1,6 +1,7 @@
 import {loadLanguage,saveLanguage,setLanguage,direction,t,type Language} from './i18n';
 import {useDialog,DialogProvider} from './Dialog';
 import {Guide} from './Guide';
+import {LockScreen} from './LockScreen';
 import {Templates,Recurring,Debts} from './Planning';
 import * as Local from './local';
 import {setMoneyLocale} from './domain.cjs';
@@ -41,7 +42,10 @@ function WalletwayApp(){const showDialog=useDialog();
  const base={flex:1,backgroundColor:C.bg,direction:direction()} as const;
  if(error)return <SafeAreaView style={base}><View style={{padding:26,flex:1,justifyContent:'center'}}><Text style={s.heading}>{t("Your data needs attention")}</Text><Text style={[s.text,{lineHeight:24,marginVertical:18}]}>{error}</Text><Text style={[s.muted,{marginBottom:22}]}>{t("Walletway has not reset or erased your ledger.")}</Text><Btn title={t("Try again")} onPress={initialize}/></View></SafeAreaView>;
  if(!ledger)return <SafeAreaView style={[base,{alignItems:'center',justifyContent:'center'}]}><ActivityIndicator color={C.teal} size="large"/><Text style={[s.muted,{marginTop:18}]}>{t("Opening your money space…")}</Text></SafeAreaView>;
- if(locked)return <SafeAreaView style={[base,{justifyContent:'center',padding:28}]}><Text style={s.heading}>{t("Walletway is locked")}</Text><Text style={[s.muted,{marginVertical:18}]}>{t("Unlock with your phone’s screen lock.")}</Text><Btn title={t("Unlock Walletway")} onPress={async()=>{try{if(await Local.authenticate())setLocked(false);}catch(e){showDialog(t("Unlock unavailable"),e instanceof Error?t(e.message):'Try again.');}}}/></SafeAreaView>;
+ if(locked)return <LockScreen dark={mode==='dark'} onUnlock={async()=>{
+  try{if(await Local.authenticate())setLocked(false);}
+  catch(e){showDialog(t('Unlock unavailable'),e instanceof Error?t(e.message):t('Try again.'));}
+ }}/>;
  const current=subpage||tab;
  const screen=({'Guide':Guide,'Home':Home,'Transactions':Transactions,'Calendar':Calendar,'Statistics':Statistics,'More':More,'Top spending categories':TopSpending,'Accounts':Accounts,'Budgets':Budgets,'Savings goals':Goals,'Backup & restore':BackupScreen,'Settings':Settings,'Categories':Categories,'Appearance':Appearance,'Templates':Templates,'Recurring entries':Recurring,'Debts':Debts} as Record<string,React.ComponentType>)[current]||Home;
  const Screen=screen;

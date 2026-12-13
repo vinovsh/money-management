@@ -6598,5 +6598,29 @@
   "广告",
   "விளம்பரம்",
   "विज्ञापन"
+ ],
+ "Expense Tracker": [
+  "Control de gastos",
+  "Suivi des dépenses",
+  "Controle de despesas",
+  "Ausgabenübersicht",
+  "تتبّع المصروفات",
+  "Pencatat pengeluaran",
+  "支出トラッカー",
+  "支出追踪",
+  "செலவு கண்காணிப்பு",
+  "खर्च ट्रैकर"
+ ],
+ "Biometrics or device PIN, pattern, or password": [
+  "Biometría, PIN, patrón o contraseña del dispositivo",
+  "Biométrie, code PIN, schéma ou mot de passe",
+  "Biometria, PIN, padrão ou senha",
+  "Biometrie, Geräte-PIN, Muster oder Passwort",
+  "القياسات الحيوية أو رمز PIN أو النمط أو كلمة مرور الجهاز",
+  "Biometrik, PIN, pola, atau sandi perangkat",
+  "生体認証、端末のPIN、パターン、またはパスワード",
+  "生物识别、设备 PIN、图案或密码",
+  "உயிரளவியல், சாதன PIN, வடிவம் அல்லது கடவுச்சொல்",
+  "बायोमेट्रिक, डिवाइस पिन, पैटर्न या पासवर्ड"
  ]
 }
