@@ -5,7 +5,19 @@ import type {Ledger,Transaction} from './models';
 import {budgetUsage} from './planning.cjs';
 import {today,summary,formatMoney} from './domain.cjs';
 const native=NativeModules.LocalFeatures;
-export async function requestNotifications(){if(Platform.OS!=='android')return false;if(Number(Platform.Version)>=33){const result=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);if(result!==PermissionsAndroid.RESULTS.GRANTED)return false;}return native.notificationStatus() as Promise<boolean>;}
+export async function notificationsAllowed():Promise<boolean>{return Platform.OS==='android'&&!!native&&await native.notificationStatus();}
+export async function requestNotifications(){
+ if(Platform.OS!=='android'||!native)return false;
+ const permission=PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
+ if(Number(Platform.Version)>=33&&!await PermissionsAndroid.check(permission)){
+  const result=await PermissionsAndroid.request(permission);
+  if(result!==PermissionsAndroid.RESULTS.GRANTED)return false;
+ }
+ return notificationsAllowed();
+}
+export async function sendTestNotification(title:string,body:string):Promise<boolean>{
+ return native.notifyOnce('test-'+Date.now(),title,body);
+}
 export async function syncReminders(ledger:Ledger){
  if(!native)return;const settings=ledger.settings;const alarms:{id:string;daily?:boolean;hour?:number;minute?:number;at?:number;title:string;body:string}[]=[];
  if(settings.eveningReminder){const [hour,minute]=(settings.reminderTime||'20:00').split(':').map(Number);alarms.push({id:'evening',daily:true,hour,minute,title:'Walletway · Evening reminder',body:'Take a moment to record today’s income and spending.'});}

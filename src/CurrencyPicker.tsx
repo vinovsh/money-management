@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useMemo,useState} from 'react';
 import {FlatList,Keyboard,Pressable,Text,View} from 'react-native';
 import {C,s,Icon,Sheet,Field} from './ui';
 import {currencies,currencyRegions,type CurrencyOption} from './currencies.cjs';
@@ -21,11 +21,19 @@ export function CurrencyPicker({value,onChange,disabled=false,label='Choose your
  const [open,setOpen]=useState(false);
  const [query,setQuery]=useState('');
  const selected=currencies.find(option=>option.code===value);
+ const locale=dateLocale('en');
  const search=normalize(query.trim());
- const matches=currencies.filter(option=>option.code!==exclude&&(!search||[
-  option.code,option.symbol,option.name,localizedName('currency',option.code,option.name),
+ const options=useMemo(()=>{
+  if(!open)return [];
+  const collator=new Intl.Collator(locale);
+  return currencies.filter(option=>option.code!==exclude).map(option=>({
+   option,name:localizedName('currency',option.code,option.name),
+  })).sort((a,b)=>collator.compare(a.name,b.name)||a.option.code.localeCompare(b.option.code));
+ },[open,exclude,locale]);
+ const matches=options.filter(({option,name})=>!search||[
+  option.code,option.symbol,option.name,name,
   ...[option.regionCode,...option.territories].flatMap(code=>[currencyRegions[code],localizedName('region',code,currencyRegions[code])]),
- ].some(value=>normalize(value).includes(search)))).sort((a,b)=>localizedName('currency',a.code,a.name).localeCompare(localizedName('currency',b.code,b.name),dateLocale('en'))||a.code.localeCompare(b.code));
+ ].some(value=>normalize(value).includes(search))).map(({option})=>option);
  const row={minHeight:66,padding:14,borderWidth:1,borderRadius:14,borderColor:C.line};
  return <>
   {!compact&&<Text style={s.label}>{t(label)}</Text>}

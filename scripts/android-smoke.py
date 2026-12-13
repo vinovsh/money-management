@@ -218,6 +218,20 @@ print('Compact converter swaps currencies and opens the rate source details.')
 
 scroll_to('Export Excel backup')
 scroll_to('Import Excel backup')
+adb('shell', 'pm', 'grant', 'com.walletway.expensetracker', 'android.permission.POST_NOTIFICATIONS')
+for label in ('Evening expense reminder', 'Budget threshold alerts'):
+    for expected in ('true', 'false'):
+        switch = scroll_to(label)
+        if switch.get('checkable') != 'true':
+            raise RuntimeError(f'{label} switch is not accessible')
+        tap(switch)
+        for _ in range(4):
+            updated = find(label)
+            if updated is not None and updated.get('checked') == expected:
+                break
+        else:
+            raise RuntimeError(f'{label} switch did not change to {expected}')
+print('Both reminder switches can be enabled and disabled.')
 adb('shell', 'input', 'keyevent', '4')
 tap(scroll_to('Backup & restore'))
 scroll_to('Export Excel backup')

@@ -21,7 +21,12 @@ object LocalReminders {
     private const val CHANNEL = "walletway_reminders"
     private fun prefs(c: Context) = c.getSharedPreferences("walletway_reminders", Context.MODE_PRIVATE)
     private fun intent(c: Context, id: String): PendingIntent = PendingIntent.getBroadcast(c, id.hashCode(), Intent(c, ReminderReceiver::class.java).setAction("walletway.$id").putExtra("id", id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-    fun permitted(c: Context): Boolean = (Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) && (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
+    fun permitted(c: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        val manager = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!manager.areNotificationsEnabled()) return false
+        return Build.VERSION.SDK_INT < 26 || manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
     fun notify(c: Context, id: String, title: String, body: String): Boolean {
         if (!permitted(c)) return false
         val manager = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
